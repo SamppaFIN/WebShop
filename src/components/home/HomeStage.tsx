@@ -6,15 +6,15 @@ import { useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { getProducts } from "@/lib/api/products"
-import { localHour } from "@/lib/light"
+import { clockHour } from "@/lib/light"
 import { cn, formatPrice } from "@/lib/utils"
 import { useCartStore } from "@/store/cartStore"
 import { useStageStore } from "@/store/stageStore"
 
 /** Ensimmäinen esine sopii hetkeen: aamulla teekannu, päivällä muki, illalla valaisin */
 function openingId(hour: number): string {
-  if (hour < 10) return "teekannu-aamu"
-  return hour < 17 ? "usva-muki" : "poytavalaisin-tatti"
+  if (hour < 5 || hour >= 17) return "poytavalaisin-tatti"
+  return hour < 10 ? "teekannu-aamu" : "usva-muki"
 }
 
 export function HomeStage() {
@@ -29,9 +29,9 @@ export function HomeStage() {
   useEffect(() => {
     const { mode, focusId: previous, show } = useStageStore.getState()
     const ids = products.map((p) => p.id)
-    // Tuotesivulta palatessa sama esine jää eteen
-    const keep = previous !== null && ids.includes(previous) && (mode === "product" || !search)
-    show({ mode: "row", ids, focusId: keep ? previous : search ? (ids[0] ?? null) : openingId(localHour()) })
+    // Tuotesivulta ja luettelosta palatessa sama esine jää eteen
+    const keep = previous !== null && ids.includes(previous) && (mode === "product" || mode === "list" || !search)
+    show({ mode: "row", ids, focusId: keep ? previous : search ? (ids[0] ?? null) : openingId(clockHour()) })
   }, [products, search])
 
   useEffect(() => {

@@ -202,6 +202,9 @@ export class Stage {
   }
 
   setHour(hour: number, immediate = false) {
+    // Keskiyön yli kuljetaan lyhintä tietä, jotta valo ei käväise päivässä
+    if (hour - this.hour > 12) this.hour += 24
+    else if (this.hour - hour > 12) this.hour -= 24
     this.targetHour = hour
     if (immediate) this.hour = hour
     this.wake()
@@ -532,10 +535,9 @@ export class Stage {
   }
 
   private updateLight() {
-    const { night, warm, position, elevation } = lightAt(this.hour)
+    const { night, warm, azimuth, elevation } = lightAt(this.hour)
     const day = 1 - night
 
-    const azimuth = (position - 0.62) * 2.9
     const height = 0.3 + elevation * 0.42
     this.sun.position.set(Math.sin(azimuth) * 12 * Math.cos(height), Math.sin(height) * 12 + 1, Math.cos(azimuth) * 7 + 2)
     this.sun.color.set("#fff6ea").lerp(new THREE.Color("#ff8a4a"), warm * 0.75).lerp(new THREE.Color("#8fa8ff"), night)

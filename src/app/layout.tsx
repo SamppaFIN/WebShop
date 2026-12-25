@@ -8,7 +8,7 @@ import { StageCanvas } from "@/components/stage/StageCanvas"
 import { StageFallback } from "@/components/stage/StageFallback"
 import { StageName } from "@/components/stage/StageName"
 import { StageSky } from "@/components/stage/StageSky"
-import { FIRST_HOUR, lightAt } from "@/lib/light"
+import { lightAt } from "@/lib/light"
 import "./globals.css"
 
 const flex = Google_Sans_Flex({ subsets: ["latin"], axes: ["wdth", "ROND"], variable: "--font-flex", adjustFontFallback: false })
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 }
 
 // Asettaa kellonajan valon ennen ensimmäistä piirtoa, jotta yö ei välähdä päivänä
-const lights = Array.from({ length: 24 }, (_, h) => lightAt(h < FIRST_HOUR ? 24 : h)).map(({ night, warm }) => [night, warm].map((x) => +x.toFixed(2)))
-const lightScript = `(function(r,l){r.style.setProperty("--night",l[0]);r.style.setProperty("--warm",l[1]);r.classList.toggle("dark",l[0]>.5)})(document.documentElement,${JSON.stringify(lights)}[new Date().getHours()])`
+const lights = Array.from({ length: 96 }, (_, quarter) => lightAt(quarter / 4)).map(({ night, warm }) => [night, warm].map((x) => +x.toFixed(2)))
+const lightScript = `(function(r,l){r.style.setProperty("--night",l[0]);r.style.setProperty("--warm",l[1]);r.classList.toggle("dark",l[0]>.5)})(document.documentElement,${JSON.stringify(lights)}[(function(d){return Math.round(d.getHours()*4+d.getMinutes()/15)%96})(new Date())])`
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -2,7 +2,7 @@
 
 import { Suspense } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import { ShoppingBag } from "lucide-react"
 import { DockSearch } from "@/components/dock/DockSearch"
@@ -10,6 +10,22 @@ import { getCartLines, getSubtotal } from "@/lib/pricing"
 import { formatPrice, isPath } from "@/lib/utils"
 import { totalItems, useCartStore } from "@/store/cartStore"
 import { useUIStore } from "@/store/uiStore"
+
+function ViewLink({ href, children }: { href: string; children: string }) {
+  return (
+    <Link href={href} className="flex h-12 shrink-0 items-center rounded-full px-4 font-medium whitespace-nowrap hover:bg-background/15">
+      {children}
+    </Link>
+  )
+}
+
+/** Vaihtaa 3D-tilan ja luettelon välillä. Haku säilyy vaihdossa. */
+function ViewToggle() {
+  const inCatalog = isPath(usePathname(), "/products")
+  const search = useSearchParams().get("search")
+  const query = search ? `?search=${encodeURIComponent(search)}` : ""
+  return inCatalog ? <ViewLink href={`/${query}`}>3D-tila</ViewLink> : <ViewLink href={`/products${query}`}>Luettelo</ViewLink>
+}
 
 export function Dock() {
   const pathname = usePathname()
@@ -27,9 +43,9 @@ export function Dock() {
         <Suspense fallback={<div className="h-12 flex-1" />}>
           <DockSearch />
         </Suspense>
-        <Link href="/products" className="flex h-12 shrink-0 items-center rounded-full px-4 font-medium hover:bg-background/15">
-          Luettelo
-        </Link>
+        <Suspense fallback={<ViewLink href="/products">Luettelo</ViewLink>}>
+          <ViewToggle />
+        </Suspense>
         <motion.button
           type="button"
           key={count}
