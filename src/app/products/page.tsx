@@ -1,6 +1,17 @@
-﻿import { Suspense } from "react"
-import ProductsContent from "./content"
+import type { Metadata } from "next"
+import { Suspense } from "react"
+import { Catalog, ProductsContent } from "./content"
+
+export const metadata: Metadata = {
+  title: "Tuotteet",
+  description: "Kaikki tuotteet: keittiö, valaistus, koti, työpiste sekä sauna ja kylpy.",
+}
 
 export default function ProductsPage() {
-  return <Suspense fallback={<div className="py-32 text-center text-muted-foreground">Ladataan...</div>}><ProductsContent /></Suspense>
+  // Suodattimet luetaan osoitteesta vasta selaimessa, joten esirenderöity sivu näyttää koko valikoiman
+  return (
+    <Suspense fallback={<Catalog filters={{}} />}>
+      <ProductsContent />
+    </Suspense>
+  )
 }

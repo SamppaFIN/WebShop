@@ -1,87 +1,45 @@
-﻿"use client"
+"use client"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { signIn, signUp } from "@/lib/api/auth"
+import { FormField } from "@/components/ui/form-field"
+import { contactSchema } from "@/lib/checkout"
+import { useAccountStore } from "@/store/accountStore"
+
+const loginSchema = contactSchema.pick({ email: true, fullName: true })
 
 export default function LoginPage() {
   const router = useRouter()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
-  const [password2, setPassword2] = useState("")
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
+  const saveUser = useAccountStore((s) => s.saveUser)
+  const [errors, setErrors] = useState<{ email?: string[]; fullName?: string[] }>({})
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setLoading(true)
-    try {
-      await signIn(email, password)
-      router.push("/")
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Kirjautuminen epäonnistui")
-    } finally {
-      setLoading(false)
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const result = loginSchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)))
+    if (!result.success) {
+      setErrors(result.error.flatten().fieldErrors)
+      return
     }
-  }
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    if (password !== password2) return setError("Salasanat eivät täsmää")
-    if (password.length < 8) return setError("Salasanan tulee olla vähintään 8 merkkiä")
-    setLoading(true)
-    try {
-      await signUp(email, password, name)
-      router.push("/")
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Rekisteröityminen epäonnistui")
-    } finally {
-      setLoading(false)
-    }
+    saveUser({ ...result.data, address: null })
+    router.push("/account")
   }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full">
-        <h1 className="text-3xl font-bold text-center mb-8">Tervetuloa</h1>
-        <Tabs defaultValue="login">
-          <TabsList className="w-full mb-6">
-            <TabsTrigger value="login" className="flex-1">Kirjaudu</TabsTrigger>
-            <TabsTrigger value="signup" className="flex-1">Luo tili</TabsTrigger>
-          </TabsList>
-          <TabsContent value="login">
-            <form onSubmit={handleLogin} className="space-y-4">
-              <Input type="email" placeholder="Sähköposti" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <Input type="password" placeholder="Salasana" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              {error !== "" && <p className="text-destructive text-sm">{error}</p>}
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Kirjaudutaan…" : "Kirjaudu sisään"}
-              </Button>
-            </form>
-          </TabsContent>
-          <TabsContent value="signup">
-            <form onSubmit={handleSignUp} className="space-y-4">
-              <Input type="text" placeholder="Koko nimi" value={name} onChange={(e) => setName(e.target.value)} required />
-              <Input type="email" placeholder="Sähköposti" value={email} onChange={(e) => setEmail(e.target.value)} required />
-              <Input type="password" placeholder="Salasana (väh. 8 merkkiä)" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              <Input type="password" placeholder="Vahvista salasana" value={password2} onChange={(e) => setPassword2(e.target.value)} required />
-              {error !== "" && <p className="text-destructive text-sm">{error}</p>}
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Luodaan tiliä…" : "Luo tili"}
-              </Button>
-            </form>
-          </TabsContent>
-        </Tabs>
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          <Link href="/" className="hover:text-foreground">← Takaisin etusivulle</Link>
+    <div className="page-x min-h-[70vh] py-8 md:py-12">
+      <div className="max-w-md">
+        <h1 className="text-4xl md:text-5xl">Kirjaudu demotilille</h1>
+        <p className="mt-4 text-lg text-muted-foreground">
+          Kassa täyttää yhteystietosi valmiiksi, kun olet kirjautunut. Tiedot jäävät vain tähän selaimeen, joten salasanaa ei tarvita. Voit
+          ostaa myös kirjautumatta.
         </p>
+        <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
+          <FormField name="fullName" label="Nimi" autoComplete="name" error={errors.fullName?.[0]} />
+          <FormField name="email" label="Sähköposti" type="email" autoComplete="email" error={errors.email?.[0]} />
+          <Button type="submit" size="lg" className="w-full">
+            Kirjaudu
+          </Button>
+        </form>
       </div>
     </div>
   )

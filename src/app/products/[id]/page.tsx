@@ -1,56 +1,94 @@
-﻿"use client"
-
-import { useEffect, useState } from "react"
-import { useParams } from "next/navigation"
+import type { Metadata } from "next"
 import Link from "next/link"
-import { getProductById, searchProducts } from "@/lib/api/products"
+import { notFound } from "next/navigation"
 import { AddToCartButton } from "@/components/product/AddToCartButton"
+import { ProductGrid } from "@/components/product/ProductGrid"
 import { ProductImage } from "@/components/product/ProductImage"
-import { Badge } from "@/components/ui/badge"
-import { ProductCard } from "@/components/product/ProductCard"
-import type { Product } from "@/types"
+import { getCategory, getProductById, getProducts, getRelatedProducts } from "@/lib/api/products"
+import { FREE_SHIPPING_LIMIT, deliveryMethods } from "@/lib/pricing"
+import { formatPrice } from "@/lib/utils"
 
-export default function ProductDetailPage() {
-  const { id } = useParams<{ id: string }>()
-  const [product, setProduct] = useState<Product | null>(null)
-  const [similar, setSimilar] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+const LOW_STOCK = 10
 
-  useEffect(() => {
-    if (!id) return
-    getProductById(id).then(p => {
-      setProduct(p)
-      if (p?.category) {
-        searchProducts(p.category, 5).then(r => setSimilar(r.filter(x => x.id !== p.id).slice(0, 4)))
-      }
-    }).finally(() => setLoading(false))
-  }, [id])
+interface Props {
+  params: Promise<{ id: string }>
+}
 
-  if (loading) return <div className="py-32 text-center text-muted-foreground">Ladataan...</div>
-  if (!product) return <div className="py-32 text-center"><p className="text-xl text-muted-foreground">Tuotetta ei löydy</p><Link href="/products" className="text-accent hover:underline">← Takaisin tuotteisiin</Link></div>
+export const dynamicParams = false
 
-  const price = new Intl.NumberFormat("fi-FI", { style: "currency", currency: "EUR" }).format(product.price)
+export function generateStaticParams() {
+  return getProducts().map((p) => ({ id: p.id }))
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = getProductById((await params).id)
+  return product ? { title: product.title, description: product.description } : {}
+}
+
+export default async function ProductPage({ params }: Props) {
+  const product = getProductById((await params).id)
+  if (!product) notFound()
+
+  const category = getCategory(product.category)
 
   return (
-    <div className="py-16 px-6"><div className="max-w-6xl mx-auto">
-      <nav className="text-sm text-muted-foreground mb-8">
-        <Link href="/" className="hover:text-foreground">Etusivu</Link> / <Link href="/products" className="hover:text-foreground">Tuotteet</Link> / <span className="text-foreground">{product.title}</span>
+    <div className="page-x py-6 md:py-8">
+      <nav aria-label="Murupolku" className="mb-4 text-muted-foreground">
+        <Link href="/products" className="underline-offset-4 hover:underline">
+          Tuotteet
+        </Link>
+        <span aria-hidden> / </span>
+        <Link href={`/products?category=${product.category}`} className="underline-offset-4 hover:underline">
+          {category?.name}
+        </Link>
       </nav>
-      <div className="grid md:grid-cols-2 gap-12">
-        <div className="aspect-square rounded-2xl bg-card border border-border overflow-hidden">
-          <ProductImage src={product.imageUrl} alt={product.title} className="w-full h-full object-cover" />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
+        <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-1">
+          {product.images.map((src, i) => (
+            <ProductImage
+              key={src}
+              product={product}
+              index={i}
+              alt={i === 0 ? product.title : `${product.title}, lähikuva`}
+              eager
+              className="w-[88%] shrink-0 snap-center md:w-full"
+            />
+          ))}
         </div>
-        <div className="flex flex-col gap-4">
-          <Badge variant="secondary" className="w-fit">{product.category}</Badge>
-          <h1 className="text-4xl font-bold text-foreground">{product.title}</h1>
-          <p className="text-4xl font-bold text-accent">{price}</p>
-          {product.available ? <p className="text-green-500 font-medium">✓ Varastossa ({product.inventoryCount} kpl)</p> : <p className="text-destructive font-medium">✕ Loppunut</p>}
-          <p className="text-muted-foreground leading-relaxed">{product.description}</p>
-          {product.tags.length>0 && <div className="flex flex-wrap gap-2">{product.tags.map(t=><Badge key={t} variant="outline">{t}</Badge>)}</div>}
-          <AddToCartButton product={product} />
+
+        <div className="lg:sticky lg:top-24 lg:self-start">
+          <h1 className="text-4xl md:text-5xl">{product.title}</h1>
+          <p className="mt-3 text-2xl tabular-nums">{formatPrice(product.price)}</p>
+          <p className="mt-5 max-w-[60ch] text-lg">{product.description}</p>
+
+          <div className="mt-7">
+            <AddToCartButton product={product} />
+            <p className="mt-3 text-muted-foreground">
+              {!product.available && "Tuotetta ei voi tilata juuri nyt."}
+              {product.available && product.inventoryCount < LOW_STOCK && `Varastossa enää ${product.inventoryCount} kpl.`}
+              {product.available && product.inventoryCount >= LOW_STOCK && "Varastossa."}{" "}
+              Toimitus alkaen {formatPrice(deliveryMethods[0].price)}, yli {FREE_SHIPPING_LIMIT} euron tilauksiin ilmainen.
+            </p>
+          </div>
+
+          <dl className="mt-8 border-t">
+            {Object.entries(product.specs).map(([label, value]) => (
+              <div key={label} className="grid grid-cols-[9rem_1fr] gap-4 border-b py-2.5">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
-      {similar.length>0 && <section className="mt-20"><h2 className="text-2xl font-bold text-foreground mb-6">Samankaltaiset tuotteet</h2><div className="grid grid-cols-2 md:grid-cols-4 gap-6">{similar.map(p=><ProductCard key={p.id} product={p}/>)}</div></section>}
-    </div></div>
+
+      <section className="mt-16 md:mt-24" aria-labelledby="samankaltaiset">
+        <h2 id="samankaltaiset" className="mb-6 text-3xl">
+          Sopii yhteen näiden kanssa
+        </h2>
+        <ProductGrid products={getRelatedProducts(product)} />
+      </section>
+    </div>
   )
 }

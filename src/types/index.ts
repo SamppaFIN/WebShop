@@ -1,16 +1,26 @@
-﻿// WebShop — Domain-tyypit
-// Päivitetty: Supabase SDK -pohjaiseksi
+// WebShop — Domain-tyypit
+
+export interface Category {
+  slug: string
+  name: string
+  description: string
+  /** Tuote, jonka kuvaa käytetään kategorian kansikuvana */
+  coverId: string
+}
 
 export interface Product {
   id: string
   title: string
-  description: string | null
+  description: string
   price: number
-  category: string | null
-  imageUrl: string | null
+  /** Kategorian slug */
+  category: string
+  imageUrl: string
+  images: string[]
   available: boolean
   inventoryCount: number
   tags: string[]
+  specs: Record<string, string>
   createdAt: string
 }
 
@@ -19,39 +29,40 @@ export interface CartItem {
   quantity: number
 }
 
-export interface Cart {
-  items: CartItem[]
-  totalItems: number
-  totalPrice: number
+/** Ostoskorin rivi, johon tuotetiedot on liitetty */
+export interface CartLine {
+  product: Product
+  quantity: number
+  lineTotal: number
 }
+
+export type ProductSort = "newest" | "price_asc" | "price_desc"
 
 export interface ProductFilters {
   category?: string
   search?: string
-  sort?: "price_asc" | "price_desc" | "newest"
-  page?: number
-  limit?: number
-  available?: boolean
-  minPrice?: number
-  maxPrice?: number
+  sort?: ProductSort
+}
+
+export interface Address {
+  fullName: string
+  phone: string
+  addressLine1: string
+  postalCode: string
+  city: string
 }
 
 export interface User {
-  id: string
   email: string
-  fullName: string | null
-  avatarUrl: string | null
+  fullName: string
+  address: Address | null
 }
 
-export interface Order {
+export interface DeliveryMethod {
   id: string
-  userId: string
-  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled"
-  totalAmount: number
-  items: OrderItem[]
-  shippingAddress: Address
-  stripePaymentId: string | null
-  createdAt: string
+  name: string
+  description: string
+  price: number
 }
 
 export interface OrderItem {
@@ -61,23 +72,15 @@ export interface OrderItem {
   priceAtPurchase: number
 }
 
-export interface Address {
-  fullName: string
-  addressLine1: string
-  addressLine2?: string
-  city: string
-  postalCode: string
-  country: string
-}
-
-export interface SearchResult {
-  product: Product
-  similarity: number
-}
-
-export interface PaginatedResponse<T> {
-  data: T[]
-  total: number
-  page: number
-  totalPages: number
+export interface Order {
+  id: string
+  email: string
+  items: OrderItem[]
+  subtotal: number
+  shipping: number
+  totalAmount: number
+  deliveryMethod: string
+  shippingAddress: Address
+  paymentId: string
+  createdAt: string
 }

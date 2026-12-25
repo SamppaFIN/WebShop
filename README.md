@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WebShop
 
-## Getting Started
+Suomenkielinen demokauppa, jossa voi kokeilla koko ostopolun tuotehausta testimaksuun asti.
+Testisivu: https://samppafin.github.io/WebShop/
 
-First, run the development server:
+## Kehitys
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # yksikkötestit
+npm run build   # staattinen sivusto kansioon out/ (polku /WebShop)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Push `main`-haaraan julkaisee sivuston GitHub Pagesiin. Demo ei tarvitse ympäristömuuttujia.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Miten demo toimii
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+GitHub Pagesissa ei ole palvelinta, joten kaikki toimii selaimessa:
 
-## Learn More
+| Asia | Toteutus |
+| --- | --- |
+| Tuotteet ja kategoriat | `src/data/products.ts`, kuvat `public/products/` |
+| Haku ja suodatus | `src/lib/api/products.ts` |
+| Hinnat, toimituskulut, ALV | `src/lib/pricing.ts` |
+| Testimaksu | `src/lib/payment.ts`, ei kysy eikä lähetä korttitietoja |
+| Ostoskori, tilaukset, demotili | `src/store/`, tallentuvat selaimen localStorageen |
 
-To learn more about Next.js, take a look at the following resources:
+`database/`, `prisma/` ja `scripts/` sekä `src/lib/supabase.ts`, `embeddings.ts` ja `api/recommendations.ts` ovat
+tulevaa Supabase-taustajärjestelmää varten. Demo ei käytä niitä.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Oikeat maksut
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Oikea Stripe-maksu vaatii palvelimen (esimerkiksi Vercel tai Supabase Edge Function), joka tarkistaa hinnat, luo
+Checkout-istunnon ja vahvistaa maksun webhookilla. Selaimessa laskettuun summaan ei saa luottaa.

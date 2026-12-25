@@ -1,31 +1,69 @@
-﻿"use client"
+"use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
-import { getCurrentUser, signOut } from "@/lib/api/auth"
-import { Button } from "@/components/ui/button"
-import type { User } from "@/types"
+import { ContactFields } from "@/components/checkout/ContactFields"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { validateContact, type ContactErrors } from "@/lib/checkout"
+import { useHydrated } from "@/lib/useHydrated"
+import { useAccountStore } from "@/store/accountStore"
+import { cn } from "@/lib/utils"
 
 export default function AccountPage() {
-  const [user,setUser]=useState<User|null>(null)
-  const [loading,setLoading]=useState(true)
+  const hydrated = useHydrated()
+  const { user, saveUser, signOut } = useAccountStore()
+  const [errors, setErrors] = useState<ContactErrors>({})
+  const [saved, setSaved] = useState(false)
 
-  useEffect(()=>{getCurrentUser().then(setUser).finally(()=>setLoading(false))},[])
+  if (!hydrated) return <div className="min-h-[70vh]" aria-busy="true" />
 
-  const handleLogout = async () => { await signOut(); window.location.href = "/" }
+  if (!user) {
+    return (
+      <div className="page-x min-h-[70vh] py-8 md:py-12">
+        <h1 className="text-4xl md:text-5xl">Oma tili</h1>
+        <p className="mt-4 text-lg">Kirjaudu, niin kassa täyttää yhteystietosi valmiiksi.</p>
+        <Link href="/login" className={cn(buttonVariants({ size: "lg", className: "mt-6" }))}>
+          Kirjaudu
+        </Link>
+      </div>
+    )
+  }
 
-  if(loading)return<div className="py-16 text-center"><p className="text-muted-foreground">Ladataan...</p></div>
-  if(!user)return<div className="py-16 text-center"><p className="text-muted-foreground">Kirjaudu sisään</p><Link href="/login" className="inline-flex items-center justify-center rounded-lg bg-accent text-accent-foreground px-6 py-3 font-medium mt-4">Kirjaudu</Link></div>
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const { data, errors: contactErrors } = validateContact(new FormData(event.currentTarget))
+    setErrors(contactErrors ?? {})
+    setSaved(contactErrors === null)
+    if (!data) return
+    const { email, ...address } = data
+    saveUser({ email, fullName: address.fullName, address })
+  }
 
-  return(<div className="max-w-lg mx-auto py-16 px-4">
-    <h1 className="text-3xl font-bold mb-8">Omat tiedot</h1>
-    <div className="space-y-6">
-      <div><label className="text-sm text-muted-foreground">Sähköposti</label><p className="text-lg">{user.email}</p></div>
-      <div><label className="text-sm text-muted-foreground">Nimi</label><p className="text-lg">{user.fullName||"—"}</p></div>
-      <div className="flex gap-4 pt-4">
-        <Link href="/orders" className="inline-flex items-center justify-center rounded-lg border border-border bg-transparent px-4 py-2 text-sm font-medium hover:bg-muted transition-colors">Tilaukset</Link>
-        <Button variant="destructive" onClick={handleLogout}>Kirjaudu ulos</Button>
+  return (
+    <div className="page-x min-h-[70vh] py-8 md:py-12">
+      <div className="max-w-2xl">
+        <h1 className="text-4xl md:text-5xl">Oma tili</h1>
+        <p className="mt-3 text-lg text-muted-foreground">Kassa täyttää nämä tiedot puolestasi.</p>
+        <form onSubmit={handleSubmit} onChange={() => setSaved(false)} noValidate className="mt-8">
+          <ContactFields user={user} errors={errors} />
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Button type="submit" size="lg">
+              Tallenna tiedot
+            </Button>
+            <p role="status" className="text-success">
+              {saved && "Tiedot tallennettu"}
+            </p>
+          </div>
+        </form>
+        <div className="mt-12 flex flex-wrap gap-3 border-t pt-6">
+          <Link href="/orders" className={cn(buttonVariants({ variant: "outline" }))}>
+            Omat tilaukset
+          </Link>
+          <Button variant="ghost" onClick={signOut}>
+            Kirjaudu ulos
+          </Button>
+        </div>
       </div>
     </div>
-  </div>)
+  )
 }

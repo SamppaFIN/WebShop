@@ -1,114 +1,94 @@
-﻿"use client"
+"use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { Minus, Plus, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet"
-import { Separator } from "@/components/ui/separator"
+import Link from "next/link"
+import { AnimatePresence, MotionConfig, motion } from "framer-motion"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { ProductImage } from "@/components/product/ProductImage"
+import { QuantityStepper } from "@/components/product/QuantityStepper"
+import { FREE_SHIPPING_LIMIT, getCartLines, getSubtotal } from "@/lib/pricing"
+import { cn, formatPrice } from "@/lib/utils"
 import { useCartStore } from "@/store/cartStore"
 import { useUIStore } from "@/store/uiStore"
-import { getProductById } from "@/lib/api/products"
-import type { Product } from "@/types"
 
 export function CartDrawer() {
   const { items, removeItem, updateQuantity } = useCartStore()
-  const isOpen = useUIStore((s) => s.isCartOpen)
-  const closeCart = useUIStore((s) => s.closeCart)
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(false)
-  const router = useRouter()
-
-  useEffect(() => {
-    if (isOpen && items.length > 0) {
-      setLoading(true)
-      Promise.all(items.map((i) => getProductById(i.productId)))
-        .then((results) => setProducts(results.filter(Boolean) as Product[]))
-        .finally(() => setLoading(false))
-    }
-    if (items.length === 0) setProducts([])
-  }, [isOpen, items])
-
-  const total = items.reduce((sum, item) => {
-    const p = products.find((p) => p.id === item.productId)
-    return sum + (p?.price ?? 0) * item.quantity
-  }, 0)
-
-  const handleCheckout = () => {
-    closeCart()
-    router.push("/checkout")
-  }
+  const { isCartOpen, closeCart } = useUIStore()
+  const lines = getCartLines(items)
+  const subtotal = getSubtotal(lines)
+  const missing = FREE_SHIPPING_LIMIT - subtotal
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) closeCart() }}>
-      <SheetContent side="right" className="w-full sm:max-w-md flex flex-col">
-        <SheetHeader>
-          <SheetTitle>Ostoskori ({items.length})</SheetTitle>
+    <Sheet open={isCartOpen} onOpenChange={(open) => !open && closeCart()}>
+      <SheetContent side="right" className="gap-0 text-base data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+        <SheetHeader className="border-b">
+          <SheetTitle className="text-xl">Ostoskori</SheetTitle>
         </SheetHeader>
 
-        {items.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-4 text-muted-foreground">
-            <ShoppingCartIcon />
-            <p>Ostoskorisi on tyhjä</p>
-            <Button variant="outline" onClick={() => { closeCart(); router.push("/products") }}>
-              Selaa tuotteita
-            </Button>
+        {lines.length === 0 ? (
+          <div className="flex flex-1 flex-col items-start gap-4 p-4 pt-8">
+            <p>Korissa ei ole vielä mitään.</p>
+            <Link href="/products" onClick={closeCart} className={cn(buttonVariants())}>
+              Katso tuotteet
+            </Link>
           </div>
         ) : (
-          <div className="flex-1 overflow-y-auto py-4 space-y-4">
-            {items.map((item) => {
-              const product = products.find((p) => p.id === item.productId)
-              if (!product) return null
-              return (
-                <div key={item.productId} className="flex gap-3 items-start">
-                  <div className="w-12 h-12 rounded bg-muted flex-shrink-0 overflow-hidden">
-                    <ProductImage src={product.imageUrl} alt={product.title} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{product.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Intl.NumberFormat("fi-FI", { style: "currency", currency: "EUR" }).format(product.price)}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(item.productId, item.quantity - 1)}>
-                        <Minus className="h-3 w-3" />
-                      </Button>
-                      <span className="text-sm w-6 text-center">{item.quantity}</span>
-                      <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQuantity(item.productId, item.quantity + 1)}>
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeItem(item.productId)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              )
-            })}
-          </div>
-        )}
+          <>
+            <MotionConfig reducedMotion="user">
+              <ul className="flex-1 overflow-y-auto px-4">
+                <AnimatePresence initial={false}>
+                  {lines.map(({ product, quantity, lineTotal }) => (
+                    <motion.li
+                      key={product.id}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden border-b last:border-0"
+                    >
+                      <div className="flex gap-4 py-4">
+                        <Link href={`/products/${product.id}`} onClick={closeCart} className="w-24 shrink-0" tabIndex={-1} aria-hidden="true">
+                          <ProductImage product={product} alt="" />
+                        </Link>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <div className="flex justify-between gap-3">
+                            <Link href={`/products/${product.id}`} onClick={closeCart} className="font-medium underline-offset-4 hover:underline">
+                              {product.title}
+                            </Link>
+                            <p className="shrink-0 tabular-nums">{formatPrice(lineTotal)}</p>
+                          </div>
+                          <div className="mt-auto flex items-center justify-between pt-3">
+                            <QuantityStepper
+                              label={product.title}
+                              value={quantity}
+                              max={product.inventoryCount}
+                              onChange={(value) => updateQuantity(product.id, value)}
+                            />
+                            <Button variant="link" className="px-0 text-foreground" onClick={() => removeItem(product.id)} aria-label={`Poista ${product.title}`}>
+                              Poista
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </MotionConfig>
 
-        {items.length > 0 && (
-          <SheetFooter className="flex-col gap-2">
-            <Separator />
-            <div className="flex justify-between text-lg font-bold w-full">
-              <span>Yhteensä</span>
-              <span>{new Intl.NumberFormat("fi-FI", { style: "currency", currency: "EUR" }).format(total)}</span>
-            </div>
-            <Button className="w-full" onClick={handleCheckout}>Siirry kassalle</Button>
-            <Button variant="ghost" className="w-full" onClick={closeCart}>Jatka ostoksia</Button>
-          </SheetFooter>
+            <SheetFooter className="gap-3 border-t">
+              <p className="text-sm text-muted-foreground">
+                {missing > 0 ? `Vielä ${formatPrice(missing)} ilmaiseen toimitukseen.` : "Toimitus on ilmainen."}
+              </p>
+              <div className="flex justify-between text-lg font-semibold">
+                <span>Välisumma</span>
+                <span className="tabular-nums">{formatPrice(subtotal)}</span>
+              </div>
+              <Link href="/checkout" onClick={closeCart} className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+                Siirry kassalle
+              </Link>
+            </SheetFooter>
+          </>
         )}
       </SheetContent>
     </Sheet>
-  )
-}
-
-function ShoppingCartIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="opacity-30">
-      <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-    </svg>
   )
 }

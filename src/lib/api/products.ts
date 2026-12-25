@@ -1,92 +1,101 @@
-﻿import { supabase } from "@/lib/supabase"
-import type { Product, ProductFilters, PaginatedResponse, SearchResult } from "@/types"
+import { categories, products } from "@/data/products"
+import type { Category, Product, ProductFilters } from "@/types"
 
-const PAGE_SIZE = 12
+export function getCategories(): Category[] {
+  return categories
+}
 
-export async function getProducts(
-  filters: ProductFilters = {}
-): Promise<PaginatedResponse<Product>> {
-  const { category, search, sort, page = 1, limit = PAGE_SIZE, available, minPrice, maxPrice } = filters
-  const from = (page - 1) * limit
-  const to = from + limit - 1
+export function getCategory(slug: string | undefined): Category | undefined {
+  return categories.find((c) => c.slug === slug)
+}
 
-  let query = supabase
-    .from("Product")
-    .select("*", { count: "exact" })
-    .range(from, to)
+export function getProductById(id: string): Product | undefined {
+  return products.find((p) => p.id === id)
+}
 
-  if (category) query = query.eq("category", category)
-  if (available !== undefined) query = query.eq("available", available)
-  if (minPrice !== undefined) query = query.gte("price", minPrice)
-  if (maxPrice !== undefined) query = query.lte("price", maxPrice)
+export function getProducts({ category, search, sort }: ProductFilters = {}): Product[] {
+  const inCategory = category ? products.filter((p) => p.category === category) : products
+  const query = search?.trim()
+  const result = query ? searchProducts(query, inCategory) : [...inCategory]
 
-  if (search) {
-    query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`)
-  }
-
+  // Haku järjestää osuvuuden mukaan, ellei järjestystä ole valittu erikseen
   switch (sort) {
-    case "price_asc": query = query.order("price", { ascending: true }); break
-    case "price_desc": query = query.order("price", { ascending: false }); break
-    default: query = query.order("createdAt", { ascending: false })
-  }
-
-  const { data, error, count } = await query
-
-  if (error) throw new Error(error.message)
-
-  return {
-    data: data as Product[],
-    total: count ?? 0,
-    page,
-    totalPages: Math.ceil((count ?? 0) / limit),
+    case "price_asc":
+      return result.sort((a, b) => a.price - b.price)
+    case "price_desc":
+      return result.sort((a, b) => b.price - a.price)
+    case "newest":
+      return result.sort(byNewest)
+    default:
+      return query ? result : result.sort(byNewest)
   }
 }
 
-export async function getProductById(id: string): Promise<Product | null> {
-  const { data, error } = await supabase
-    .from("Product")
-    .select("*")
-    .eq("id", id)
-    .single()
-
-  if (error) {
-    if (error.code === "PGRST116") return null
-    throw new Error(error.message)
-  }
-  return data as Product
+export function getRelatedProducts(product: Product, limit = 4): Product[] {
+  const score = (p: Product) =>
+    (p.category === product.category ? 2 : 0) + p.tags.filter((t) => product.tags.includes(t)).length
+  return products
+    .filter((p) => p.id !== product.id && p.available)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, limit)
 }
 
-export async function getCategories(): Promise<string[]> {
-  const { data, error } = await supabase
-    .from("Product")
-    .select("category")
-
-  if (error) throw new Error(error.message)
-
-  const categories = [...new Set(data.map((d: { category: string | null }) => d.category).filter(Boolean))]
-  return categories as string[]
+function byNewest(a: Product, b: Product) {
+  return b.createdAt.localeCompare(a.createdAt)
 }
 
-export async function searchProducts(
-  query: string,
-  limit = 20
-): Promise<Product[]> {
-  const { data, error } = await supabase
-    .from("Product")
-    .select("*")
-    .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
-    .eq("available", true)
-    .limit(limit)
+// ─── Haku ─────────────────────────────────────────────────────
+// Sietää suomen taivutusta vertaamalla sanojen alkuja: "valaisimia" löytää "valaisin".
 
-  if (error) throw new Error(error.message)
-  return data as Product[]
+const STOPWORDS = new Set(["ja", "tai", "on", "se", "ei", "jokin", "jotain", "joku", "varten", "kanssa", "mika"])
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t))
 }
 
-export async function searchProductsSemantic(
-  query: string,
-  limit = 20
-): Promise<SearchResult[]> {
-  // Fallback: tekstihaku kunnes WS-020 toteuttaa embedding-haun
-  const products = await searchProducts(query, limit)
-  return products.map(p => ({ product: p, similarity: 1 }))
+function commonPrefix(a: string, b: string): number {
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return i
+}
+
+function matchToken(query: string, word: string): number {
+  if (query === word) return 10
+  if (word.startsWith(query)) return 7
+  const prefix = commonPrefix(query, word)
+  if (prefix >= 4 && prefix / Math.max(query.length, word.length) >= 0.6) return 5
+  if (query.length >= 4 && word.includes(query)) return 4
+  return 0
+}
+
+function bestMatch(query: string, words: string[]): number {
+  return Math.max(0, ...words.map((w) => matchToken(query, w)))
+}
+
+export function searchProducts(query: string, source: Product[] = products): Product[] {
+  const tokens = tokenize(query)
+  if (tokens.length === 0) return []
+
+  return source
+    .map((product) => {
+      const title = tokenize(product.title)
+      const keywords = tokenize([...product.tags, getCategory(product.category)?.name ?? ""].join(" "))
+      const body = tokenize(product.description)
+      const scores = tokens.map((t) =>
+        Math.max(bestMatch(t, title) * 3, bestMatch(t, keywords) * 2, bestMatch(t, body))
+      )
+      return {
+        product,
+        matched: scores.filter((s) => s > 0).length,
+        score: scores.reduce((a, b) => a + b, 0),
+      }
+    })
+    .filter((r) => r.matched >= Math.ceil(tokens.length / 2))
+    .sort((a, b) => b.matched - a.matched || b.score - a.score)
+    .map((r) => r.product)
 }

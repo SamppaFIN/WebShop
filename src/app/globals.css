@@ -5,9 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ═══════════════════════════════════════════════════════════
-   WebShop Design Tokens — Adapted from Infinite Portfolio
-   (https://samppafin.github.io/Infinite/)
-   Fonts: Inter + JetBrains Mono (Google Fonts)
+   WebShop Design Tokens
+   Väri tulee tuotekuvista: jokaisella kategorialla on oma taustasävy (tint-*),
+   muu käyttöliittymä pysyy neutraalina ja sininen on varattu toiminnoille.
    ═══════════════════════════════════════════════════════════ */
 
 @theme inline {
@@ -23,77 +23,97 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
   --color-ring: var(--ring);
   --color-input: var(--input);
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
-  --radius: 0.75rem;
+
+  --color-tint-hero: #9fb1bf;
+  --color-tint-keittio: #b8c6ce;
+  --color-tint-valaistus: #034f5a;
+  --color-tint-koti: #c0c3a1;
+  --color-tint-tyopiste: #d8b2a1;
+  --color-tint-sauna: #d1c6b5;
+
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-heading: var(--font-display), var(--font-body), system-ui, sans-serif;
+  --radius: 0.375rem;
 }
 
-/* ─── Dark Theme (default) ────────────────────────────────── */
-:root,
-.dark {
-  --background: #0a0a0b;
-  --foreground: #f5f5f7;
-  --primary: #f5f5f7;
-  --primary-foreground: #0a0a0b;
-  --secondary: #111114;
-  --secondary-foreground: #f5f5f7;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
-  --muted: #111114;
-  --muted-foreground: #71717a;
-  --card: #1a1a1f;
-  --card-foreground: #f5f5f7;
-  --border: #2a2a35;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
-  --ring: #6366f1;
-  --input: #2a2a35;
-}
-
-/* ─── Light Theme ──────────────────────────────────────────── */
-.light {
-  --background: #fafafa;
-  --foreground: #18181b;
-  --primary: #18181b;
-  --primary-foreground: #fafafa;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --muted: #f4f4f5;
-  --muted-foreground: #a1a1aa;
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #12181b;
+  --primary: #1b45c4;
+  --primary-foreground: #ffffff;
+  --secondary: #e6ebee;
+  --secondary-foreground: #12181b;
+  --accent: #eef1f3;
+  --accent-foreground: #12181b;
+  --muted: #f1f4f5;
+  --muted-foreground: #566167;
   --card: #ffffff;
-  --card-foreground: #18181b;
-  --border: #e4e4e7;
-  --destructive: #ef4444;
+  --card-foreground: #12181b;
+  --border: #d6dde0;
+  --destructive: #b3261e;
   --destructive-foreground: #ffffff;
-  --ring: #4f46e5;
-  --input: #e4e4e7;
+  --success: #1c6b43;
+  --ring: #1b45c4;
+  --input: #aab5ba;
 }
 
-/* ─── Base ─────────────────────────────────────────────────── */
-html {
-  scroll-behavior: smooth;
+.dark {
+  color-scheme: dark;
+  --background: #101517;
+  --foreground: #eef2f3;
+  --primary: #8fa9ff;
+  --primary-foreground: #0b1130;
+  --secondary: #232c30;
+  --secondary-foreground: #eef2f3;
+  --accent: #1f282c;
+  --accent-foreground: #eef2f3;
+  --muted: #192023;
+  --muted-foreground: #9fadb3;
+  --card: #151b1e;
+  --card-foreground: #eef2f3;
+  --border: #2c373b;
+  --destructive: #ff8f85;
+  --destructive-foreground: #2a0705;
+  --success: #7ed3a5;
+  --ring: #8fa9ff;
+  --input: #55646b;
 }
 
-/* ─── Glass Morphism ───────────────────────────────────────── */
-.glass {
-  background: rgba(18, 18, 23, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-bold tracking-tight text-balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
 }
 
-.light .glass {
-  background: rgba(255, 255, 255, 0.75);
+@utility page-x {
+  @apply mx-auto w-full max-w-[90rem] px-4 md:px-8;
 }
 
-/* ─── Scrollbar ────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--background); }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

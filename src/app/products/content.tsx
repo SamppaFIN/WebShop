@@ -1,58 +1,151 @@
-﻿"use client"
+"use client"
 
-import { useEffect, useState, useCallback } from "react"
-import { useSearchParams } from "next/navigation"
+import { useEffect, useRef } from "react"
 import Link from "next/link"
-import { getProducts, getCategories } from "@/lib/api/products"
-import { ProductCard } from "@/components/product/ProductCard"
+import { useSearchParams } from "next/navigation"
+import { ProductGrid } from "@/components/product/ProductGrid"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type { Product } from "@/types"
+import { getCategories, getCategory, getProducts } from "@/lib/api/products"
+import { cn } from "@/lib/utils"
+import type { ProductFilters, ProductSort } from "@/types"
 
-export default function ProductsContent() {
-  const searchParams = useSearchParams()
-  const category = searchParams.get("category") ?? undefined
-  const search = searchParams.get("search") ?? undefined
-  const sort = searchParams.get("sort") ?? undefined
+const sortOptions: { value: ProductSort; label: string }[] = [
+  { value: "newest", label: "Uusimmat" },
+  { value: "price_asc", label: "Halvin ensin" },
+  { value: "price_desc", label: "Kallein ensin" },
+]
 
-  const [products, setProducts] = useState<Product[]>([])
-  const [total, setTotal] = useState(0)
-  const [categories, setCategories] = useState<string[]>([])
-  const [loading, setLoading] = useState(true)
+function productsUrl({ category, search, sort }: ProductFilters): string {
+  const params = new URLSearchParams()
+  if (category) params.set("category", category)
+  if (search) params.set("search", search)
+  if (sort) params.set("sort", sort)
+  const query = params.toString()
+  return query ? `?${query}` : window.location.pathname
+}
 
-  const fetchData = useCallback(async (cat?: string, s?: string, sortVal?: string) => {
-    setLoading(true)
-    try {
-      const [result, cats] = await Promise.all([
-        getProducts({ category: cat, search: s, sort: sortVal as "price_asc"|"price_desc"|"newest"|undefined, limit: 12, available: true }),
-        getCategories(),
-      ])
-      setProducts(result.data)
-      setTotal(result.total)
-      setCategories(cats as string[])
-    } catch {} finally { setLoading(false) }
-  }, [])
+export function ProductsContent() {
+  const params = useSearchParams()
+  const sort = sortOptions.find((o) => o.value === params.get("sort"))?.value
+  return (
+    <Catalog
+      filters={{ category: getCategory(params.get("category") ?? undefined)?.slug, search: params.get("search") ?? undefined, sort }}
+    />
+  )
+}
 
-  useEffect(() => { fetchData(category, search, sort) }, [category, search, sort, fetchData])
+export function Catalog({ filters }: { filters: ProductFilters }) {
+  const searchRef = useRef<HTMLInputElement>(null)
+  const category = getCategory(filters.category)
+  const products = getProducts(filters)
+  const { search } = filters
+
+  // Haun kuvake yläpalkissa avaa sivun tyhjällä hakusanalla: kohdistin kenttään
+  useEffect(() => {
+    if (search === "") searchRef.current?.focus()
+  }, [search])
+
+  // Pitää kentän ajan tasalla, kun hakusana muuttuu linkin tai selaimen takaisin-painikkeen kautta
+  useEffect(() => {
+    const input = searchRef.current
+    if (input && document.activeElement !== input) input.value = search ?? ""
+  }, [search])
+
+  const update = (change: ProductFilters) => window.history.replaceState(null, "", productsUrl({ ...filters, ...change }))
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-10 items-center rounded-full border px-4 whitespace-nowrap",
+      active ? "border-foreground bg-foreground text-background" : "border-input hover:border-foreground"
+    )
+
+  const categoryUrl = (slug?: string) => {
+    const query = new URLSearchParams()
+    if (slug) query.set("category", slug)
+    if (search) query.set("search", search)
+    return query.size > 0 ? `/products?${query}` : "/products"
+  }
 
   return (
-    <div className="py-16 px-6"><div className="max-w-6xl mx-auto">
-      <h1 className="text-4xl font-bold text-foreground mb-2">Tuotteet</h1>
-      <p className="text-muted-foreground mb-8">{total} tuotetta valikoimassa</p>
-      <div className="flex flex-col md:flex-row gap-6 mb-10">
-        <form className="flex-1 flex gap-3" method="GET">
-          <Input name="search" placeholder="Hae tuotteita..." defaultValue={search} className="max-w-md" />
-          {category && <input type="hidden" name="category" value={category} />}
-          <Button type="submit">Hae</Button>
-          {(search||category)&&<Link href="/products" className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors">Tyhjennä</Link>}
+    <div className="page-x py-8 md:py-12">
+      <h1 className="text-4xl md:text-6xl">{category?.name ?? "Kaikki tuotteet"}</h1>
+      <p className="mt-3 max-w-[60ch] text-lg text-muted-foreground">
+        {category?.description ?? "Viisi mallistoa, joista voi koota kokonaisen kodin tai yhden lahjan."}
+      </p>
+
+      <nav aria-label="Kategoriat" className="-mx-4 mt-8 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+        <ul className="flex gap-2">
+          <li>
+            <Link href={categoryUrl()} scroll={false} aria-current={!category ? "page" : undefined} className={chip(!category)}>
+              Kaikki
+            </Link>
+          </li>
+          {getCategories().map((c) => (
+            <li key={c.slug}>
+              <Link
+                href={categoryUrl(c.slug)}
+                scroll={false}
+                aria-current={category?.slug === c.slug ? "page" : undefined}
+                className={chip(category?.slug === c.slug)}
+              >
+                {c.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="mt-4 mb-6 flex flex-wrap items-center gap-3">
+        <form role="search" className="w-full sm:w-80" onSubmit={(e) => e.preventDefault()}>
+          <Input
+            ref={searchRef}
+            type="search"
+            aria-label="Hae tuotteita"
+            placeholder="Hae, esim. lahja kahvin ystävälle"
+            defaultValue={search}
+            onChange={(e) => update({ search: e.target.value })}
+          />
         </form>
-        <div className="flex gap-2 flex-wrap">
-          <Link href="/products" className={`inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${!category?"bg-accent text-accent-foreground":"border border-border hover:bg-muted"}`}>Kaikki</Link>
-          {categories.map(c=><Link key={c} href={`/products?category=${encodeURIComponent(c)}${search?`&search=${encodeURIComponent(search)}`:""}`} className={`inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${category===c?"bg-accent text-accent-foreground":"border border-border hover:bg-muted"}`}>{c}</Link>)}
-        </div>
+        <p role="status" className="text-muted-foreground">
+          {products.length} {products.length === 1 ? "tuote" : "tuotetta"}
+        </p>
+        <label className="flex items-center gap-2 sm:ml-auto">
+          <span>Järjestys</span>
+          <select
+            value={filters.sort ?? (search ? "" : "newest")}
+            onChange={(e) => update({ sort: (e.target.value || undefined) as ProductSort | undefined })}
+            className="h-11 rounded-lg border border-input bg-background px-3"
+          >
+            {search && <option value="">Osuvimmat</option>}
+            {sortOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      {loading ? <div className="text-center py-20"><p className="text-muted-foreground">Ladataan...</p></div> :
-      products.length>0?<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">{products.map(p=><ProductCard key={p.id} product={p}/>)}</div>:<div className="text-center py-20"><p className="text-xl text-muted-foreground mb-4">Ei tuotteita hakuehdoilla</p><Link href="/products" className="inline-flex items-center justify-center rounded-lg border border-border px-6 py-3 text-sm font-medium hover:bg-muted transition-colors">Tyhjennä suodattimet</Link></div>}
-    </div></div>
+
+      {products.length > 0 ? (
+        <ProductGrid products={products} eagerCount={4} />
+      ) : (
+        <div className="border-t py-16">
+          <p className="text-xl">
+            Haulla ”{search}” ei löytynyt tuotteita{category ? ` kategoriasta ${category.name}` : ""}.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-4"
+            onClick={() => {
+              if (searchRef.current) searchRef.current.value = ""
+              update({ search: undefined, category: undefined })
+            }}
+          >
+            Näytä kaikki tuotteet
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }

@@ -1,30 +1,51 @@
-﻿"use client"
+"use client"
 
 import { useState } from "react"
-import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { QuantityStepper } from "@/components/product/QuantityStepper"
 import { useCartStore } from "@/store/cartStore"
 import { useUIStore } from "@/store/uiStore"
 import type { Product } from "@/types"
 
-interface Props { product: Product }
+export function AddToCartButton({ product }: { product: Product }) {
+  const [quantity, setQuantity] = useState(1)
+  const inCart = useCartStore((s) => s.items.find((i) => i.productId === product.id)?.quantity ?? 0)
+  const addItem = useCartStore((s) => s.addItem)
+  const openCart = useUIStore((s) => s.openCart)
+  const remaining = product.inventoryCount - inCart
 
-export function AddToCartButton({ product }: Props) {
-  const [qty,setQty]=useState(1)
-  const addItem=useCartStore(s=>s.addItem)
-  const openCart=useUIStore(s=>s.openCart)
-  const max=Math.min(10,product.inventoryCount)
+  if (!product.available) {
+    return (
+      <Button size="lg" className="w-full" disabled>
+        Loppu varastosta
+      </Button>
+    )
+  }
 
-  const handleAdd=()=>{addItem(product.id,qty);openCart()}
+  if (remaining <= 0) {
+    return (
+      <Button size="lg" variant="outline" className="w-full" onClick={openCart}>
+        Kaikki kappaleet ovat korissasi
+      </Button>
+    )
+  }
+
+  const selected = Math.min(quantity, remaining)
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={()=>setQty(q=>Math.max(1,q-1))} disabled={qty<=1}><Minus className="h-4 w-4"/></Button>
-        <span className="text-lg font-bold w-8 text-center">{qty}</span>
-        <Button variant="outline" size="icon" onClick={()=>setQty(q=>Math.min(max,q+1))} disabled={qty>=max}><Plus className="h-4 w-4"/></Button>
-      </div>
-      <Button size="lg" className="w-full" onClick={handleAdd} disabled={!product.available}>{product.available?`Lisää koriin — ${new Intl.NumberFormat("fi-FI",{style:"currency",currency:"EUR"}).format(product.price*qty)}`:"Loppunut"}</Button>
+    <div className="flex gap-3">
+      <QuantityStepper label={product.title} value={selected} max={remaining} onChange={setQuantity} className="h-12" />
+      <Button
+        size="lg"
+        className="flex-1"
+        onClick={() => {
+          addItem(product.id, selected)
+          setQuantity(1)
+          openCart()
+        }}
+      >
+        Lisää koriin
+      </Button>
     </div>
   )
 }

@@ -1,39 +1,33 @@
-﻿"use client"
+import Image from "next/image"
+import { asset, cn } from "@/lib/utils"
+import type { Product } from "@/types"
 
-import { useState } from "react"
-
-const fallbacks = ["📦", "🎁", "✨", "🌟", "💎", "🎨", "🔥", "🍃", "💨", "🌿"]
-
-function getFallback(title: string) {
-  let hash = 0
-  for (let i = 0; i < title.length; i++) hash = ((hash << 5) - hash) + title.charCodeAt(i)
-  return fallbacks[Math.abs(hash) % fallbacks.length]
+// Kuvan taustasävy näkyy latauksen ajan, jolloin ruudukko ei välky valkoisena
+const tints: Record<string, string> = {
+  keittio: "bg-tint-keittio",
+  valaistus: "bg-tint-valaistus",
+  koti: "bg-tint-koti",
+  tyopiste: "bg-tint-tyopiste",
+  sauna: "bg-tint-sauna",
 }
 
 interface Props {
-  src: string | null
-  alt: string
+  product: Product
+  index?: number
+  alt?: string
+  eager?: boolean
   className?: string
 }
 
-export function ProductImage({ src, alt, className = "" }: Props) {
-  const [error, setError] = useState(false)
-
-  if (!src || error) {
-    return (
-      <div className={`flex items-center justify-center bg-muted text-4xl ${className}`}>
-        {getFallback(alt)}
-      </div>
-    )
-  }
-
+export function ProductImage({ product, index = 0, alt = product.title, eager = false, className }: Props) {
   return (
-    <img
-      src={src}
+    <Image
+      src={asset(product.images[index])}
       alt={alt}
-      className={className}
-      onError={() => setError(true)}
-      loading="lazy"
+      width={900}
+      height={900}
+      loading={eager ? "eager" : "lazy"}
+      className={cn("aspect-square w-full object-cover", tints[product.category], className)}
     />
   )
 }

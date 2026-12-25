@@ -1,103 +1,91 @@
-﻿"use client"
+"use client"
 
 import Link from "next/link"
-import { ShoppingCart, Moon, Sun, Menu, User as UserIcon, LogOut, Package } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { useCartStore, totalItems } from "@/store/cartStore"
-import { useUIStore } from "@/store/uiStore"
+import { Menu, Moon, Search, ShoppingBag, Sun, User as UserIcon } from "lucide-react"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { useAccountStore } from "@/store/accountStore"
+import { totalItems, useCartStore } from "@/store/cartStore"
 import { useThemeStore } from "@/store/themeStore"
-import { signOut, getCurrentUser } from "@/lib/api/auth"
-import { useEffect, useState } from "react"
-import type { User } from "@/types"
+import { useUIStore } from "@/store/uiStore"
+import { getCategories } from "@/lib/api/products"
+import { cn } from "@/lib/utils"
+
+const links = [
+  { href: "/products", label: "Kaikki tuotteet" },
+  ...getCategories().map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })),
+]
 
 export function Navbar() {
-  const items = useCartStore((s) => s.items)
-  const openCart = useUIStore((s) => s.openCart)
-  const theme = useThemeStore((s) => s.theme)
+  const count = useCartStore((s) => totalItems(s.items))
+  const user = useAccountStore((s) => s.user)
   const toggleTheme = useThemeStore((s) => s.toggleTheme)
-  const [user, setUser] = useState<User | null>(null)
-
-  useEffect(() => {
-    getCurrentUser().then(setUser)
-  }, [])
-
-  const handleLogout = async () => {
-    await signOut()
-    setUser(null)
-  }
+  const { openCart, isMobileMenuOpen, openMobileMenu, closeMobileMenu } = useUIStore()
+  const iconLink = cn(buttonVariants({ variant: "ghost", size: "icon-lg" }))
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="text-xl font-bold tracking-tight">
-            🧠 WebShop
+    <header className="sticky top-0 z-40 border-b bg-background">
+      <div className="page-x flex h-16 items-center gap-2">
+        <Button variant="ghost" size="icon-lg" className="-ml-3 lg:hidden" onClick={openMobileMenu} aria-label="Avaa valikko">
+          <Menu className="size-5" aria-hidden />
+        </Button>
+        <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
+          WebShop
+        </Link>
+
+        <nav aria-label="Päävalikko" className="ml-8 hidden gap-6 lg:flex">
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} className="py-2 text-[0.95rem] underline-offset-8 hover:underline">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="-mr-3 ml-auto flex items-center">
+          <Link href="/products?search=" className={iconLink} aria-label="Hae tuotteita">
+            <Search className="size-5" aria-hidden />
           </Link>
-          <nav className="hidden md:flex items-center gap-4">
-            <Link href="/" className="text-sm font-medium hover:text-primary">Etusivu</Link>
-            <Link href="/products" className="text-sm font-medium hover:text-primary">Tuotteet</Link>
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={toggleTheme}>
-            {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+          <Button variant="ghost" size="icon-lg" className="hidden sm:inline-flex" onClick={toggleTheme} aria-label="Vaihda vaalea tai tumma tila">
+            <Moon className="size-5 dark:hidden" aria-hidden />
+            <Sun className="hidden size-5 dark:block" aria-hidden />
           </Button>
-
-          <Button variant="ghost" size="icon" className="relative" onClick={openCart}>
-            <ShoppingCart className="h-5 w-5" />
-            {totalItems(items) > 0 && (
-              <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">
-                {totalItems(items)}
-              </Badge>
+          <Link href={user ? "/account" : "/login"} className={iconLink} aria-label={user ? "Oma tili" : "Kirjaudu"}>
+            <UserIcon className="size-5" aria-hidden />
+          </Link>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="relative"
+            onClick={openCart}
+            aria-label={count > 0 ? `Ostoskori, ${count} tuotetta` : "Ostoskori"}
+          >
+            <ShoppingBag className="size-5" aria-hidden />
+            {count > 0 && (
+              <span className="absolute top-1 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground tabular-nums">
+                {count}
+              </span>
             )}
           </Button>
-
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger className="focus:outline-none">
-                <Avatar className="h-8 w-8 cursor-pointer">
-                  <AvatarImage src={user.avatarUrl ?? undefined} />
-                  <AvatarFallback>{user.fullName?.[0] ?? user.email[0]}</AvatarFallback>
-                </Avatar>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem><Link href="/account" className="flex items-center"><UserIcon className="mr-2 h-4 w-4" />Omat tiedot</Link></DropdownMenuItem>
-                <DropdownMenuItem><Link href="/orders" className="flex items-center"><Package className="mr-2 h-4 w-4" />Tilaukset</Link></DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout}><LogOut className="mr-2 h-4 w-4" />Kirjaudu ulos</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button variant="ghost" size="sm">
-              <Link href="/login">Kirjaudu</Link>
-            </Button>
-          )}
-
-          <Sheet>
-            <SheetTrigger className="md:hidden p-2 rounded-full hover:bg-muted transition-colors">
-              <Menu className="h-5 w-5" />
-            </SheetTrigger>
-            <SheetContent side="left" className="bg-card/95 backdrop-blur-xl border-r border-border">
-              <SheetHeader><SheetTitle>Valikko</SheetTitle></SheetHeader>
-              <nav className="flex flex-col gap-3 mt-6">
-                <Link href="/" className="text-lg font-medium hover:text-accent transition-colors">Etusivu</Link>
-                <Link href="/products" className="text-lg font-medium hover:text-accent transition-colors">Tuotteet</Link>
-                <div className="border-t border-border pt-3 mt-2">
-                  <Button variant="ghost" onClick={toggleTheme} className="justify-start px-0 w-full">
-                    {theme === "light" ? <Moon className="mr-2 h-4 w-4" /> : <Sun className="mr-2 h-4 w-4" />}
-                    {theme === "light" ? "Tumma tila" : "Vaalea tila"}
-                  </Button>
-                </div>
-              </nav>
-            </SheetContent>
-          </Sheet>
         </div>
       </div>
+
+      <Sheet open={isMobileMenuOpen} onOpenChange={(open) => !open && closeMobileMenu()}>
+        <SheetContent side="left">
+          <SheetHeader>
+            <SheetTitle className="text-xl">Valikko</SheetTitle>
+          </SheetHeader>
+          <nav aria-label="Mobiilivalikko" className="flex flex-col px-4">
+            {[...links, { href: "/orders", label: "Omat tilaukset" }].map((link) => (
+              <Link key={link.href} href={link.href} onClick={closeMobileMenu} className="border-b py-3 text-lg">
+                {link.label}
+              </Link>
+            ))}
+            <Button variant="outline" className="mt-6" onClick={toggleTheme}>
+              Vaihda vaalea tai tumma tila
+            </Button>
+          </nav>
+        </SheetContent>
+      </Sheet>
     </header>
   )
 }
