@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { describe, it, expect } from "vitest"
-import { getCategories, getProductById, getProducts, getRelatedProducts } from "@/lib/api/products"
+import { getCategories, getProductById, getProducts, getRelatedProducts, parseNeed } from "@/lib/api/products"
 
 const ids = (search: string) => getProducts({ search }).map((p) => p.id)
 
@@ -11,12 +11,11 @@ describe("tuotekuvasto", () => {
     expect(new Set(products.map((p) => p.id)).size).toBe(products.length)
     const slugs = getCategories().map((c) => c.slug)
     for (const p of products) expect(slugs).toContain(p.category)
-    for (const c of getCategories()) expect(getProductById(c.coverId)?.category).toBe(c.slug)
   })
 
-  it("jokaisen tuotteen kuvat löytyvät", () => {
-    for (const image of getProducts().flatMap((p) => p.images)) {
-      expect(existsSync(path.join(process.cwd(), "public", image)), image).toBe(true)
+  it("jokaisen tuotteen kuva ja 3D-malli löytyvät", () => {
+    for (const file of getProducts().flatMap((p) => [p.imageUrl, p.model])) {
+      expect(existsSync(path.join(process.cwd(), "public", file)), file).toBe(true)
     }
   })
 })
@@ -45,6 +44,26 @@ describe("getProducts", () => {
 
   it("lahja kahvin ystävälle: muki on ensimmäinen", () => {
     expect(ids("lahja kahvin ystävälle")[0]).toBe("usva-muki")
+  })
+
+  it.each([
+    ["lahja alle 50 €", { text: "lahja", maxPrice: 50 }],
+    ["alle 20,50 euron muki", { text: "muki", maxPrice: 20.5 }],
+    ["max 30e", { text: "", maxPrice: 30 }],
+    ["pallero", { text: "pallero" }],
+  ])("tarpeesta ”%s” poimitaan hintaraja", (query, need) => {
+    expect(parseNeed(query)).toEqual(need)
+  })
+
+  it("hintaraja rajaa tulokset, ja pelkkä raja riittää hauksi", () => {
+    const gifts = getProducts({ search: "lahja alle 50 €" })
+    expect(gifts.length).toBeGreaterThan(1)
+    expect(gifts.every((p) => p.price <= 50)).toBe(true)
+    expect(getProducts({ search: "alle 20 €" }).length).toBeGreaterThan(0)
+  })
+
+  it.each(["lahja alle 50 €", "iltavalo", "jotain sinistä", "saunaan"])("telakan ehdotus ”%s” löytää usean esineen", (query) => {
+    expect(ids(query).length).toBeGreaterThan(1)
   })
 
   it("tuntematon haku ei palauta mitään", () => {

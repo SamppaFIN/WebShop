@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { OrderDetails } from "@/components/checkout/OrderDetails"
+import { StageScene } from "@/components/stage/StageScene"
 import { buttonVariants } from "@/components/ui/button"
 import { useHydrated } from "@/lib/useHydrated"
 import { useOrderStore } from "@/store/orderStore"
@@ -17,7 +18,8 @@ export function Confirmation() {
 
   if (!order) {
     return (
-      <div className="page-x min-h-[60vh] py-16">
+      <div className="page-x page-top min-h-[60vh]">
+        <StageScene mode="off" />
         <h1 className="text-4xl md:text-5xl">Tilausta ei löytynyt</h1>
         <p className="mt-4 max-w-[60ch] text-lg">
           Tilaukset tallentuvat vain siihen selaimeen, jolla ne tehtiin. Avaa sivu samalla selaimella tai tee uusi testitilaus.
@@ -30,9 +32,10 @@ export function Confirmation() {
   }
 
   return (
-    <div className="page-x py-10 md:py-16">
-      <div className="max-w-2xl">
-        <h1 className="text-4xl md:text-6xl">Kiitos tilauksesta</h1>
+    <div className="pt-[44svh] side:page-x side:pt-36">
+      <StageScene mode="cart" ids={order.items.map((i) => i.productId)} />
+      <div className="rounded-t-[2rem] bg-card px-4 py-8 text-card-foreground side:w-[50vw] side:max-w-2xl side:rounded-[2rem] side:p-10">
+        <h1 className="text-4xl md:text-5xl">Kiitos tilauksesta</h1>
         <p className="mt-4 text-lg">
           Testimaksu hyväksyttiin ja tilauksesi numero on <strong>{order.id}</strong>. Tämä on demo, joten mitään ei veloitettu, toimiteta tai
           lähetetä sähköpostiin.

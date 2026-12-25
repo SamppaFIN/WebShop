@@ -20,13 +20,13 @@ export function CartDrawer() {
 
   return (
     <Sheet open={isCartOpen} onOpenChange={(open) => !open && closeCart()}>
-      <SheetContent side="right" className="gap-0 text-base data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-        <SheetHeader className="border-b">
-          <SheetTitle className="text-xl">Ostoskori</SheetTitle>
+      <SheetContent side="bottom" className="mx-auto max-h-[85svh] max-w-xl gap-0 rounded-t-[2rem] text-base">
+        <SheetHeader className="px-6 pt-6">
+          <SheetTitle className="text-2xl">Ostoskori</SheetTitle>
         </SheetHeader>
 
         {lines.length === 0 ? (
-          <div className="flex flex-1 flex-col items-start gap-4 p-4 pt-8">
+          <div className="flex flex-col items-start gap-4 p-6">
             <p>Korissa ei ole vielä mitään.</p>
             <Link href="/products" onClick={closeCart} className={cn(buttonVariants())}>
               Katso tuotteet
@@ -35,7 +35,7 @@ export function CartDrawer() {
         ) : (
           <>
             <MotionConfig reducedMotion="user">
-              <ul className="flex-1 overflow-y-auto px-4">
+              <ul className="min-h-0 flex-1 overflow-y-auto px-6">
                 <AnimatePresence initial={false}>
                   {lines.map(({ product, quantity, lineTotal }) => (
                     <motion.li
@@ -74,7 +74,7 @@ export function CartDrawer() {
               </ul>
             </MotionConfig>
 
-            <SheetFooter className="gap-3 border-t">
+            <SheetFooter className="gap-3 border-t px-6 pb-6">
               <p className="text-sm text-muted-foreground">
                 {missing > 0 ? `Vielä ${formatPrice(missing)} ilmaiseen toimitukseen.` : "Toimitus on ilmainen."}
               </p>

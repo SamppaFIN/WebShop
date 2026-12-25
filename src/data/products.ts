@@ -1,44 +1,50 @@
 import type { Category, Product } from "@/types"
 
 export const categories: Category[] = [
-  { slug: "keittio", name: "Keittiö", description: "Keramiikkaa, lasia ja puuta ruoanlaittoon ja kattaukseen.", coverId: "teekannu-aamu" },
-  { slug: "valaistus", name: "Valaistus", description: "Valoa pöydälle, kattoon ja pimeisiin iltoihin.", coverId: "riippuvalaisin-kuu" },
-  { slug: "koti", name: "Koti", description: "Huonekaluja, tekstiilejä ja säilytystä jokaiseen huoneeseen.", coverId: "jakkara-kolmijalka" },
-  { slug: "tyopiste", name: "Työpiste", description: "Järjestystä työpöydälle kotona ja toimistolla.", coverId: "kirjatuet-kulma" },
-  { slug: "sauna", name: "Sauna ja kylpy", description: "Löylyyn, pesulle ja saunan jälkeiseen hetkeen.", coverId: "palasaippuat-koivu" },
+  { slug: "keittio", name: "Keittiö", description: "Keramiikkaa, lasia ja puuta ruoanlaittoon ja kattaukseen." },
+  { slug: "valaistus", name: "Valaistus", description: "Valoa pöydälle, kattoon ja pimeisiin iltoihin." },
+  { slug: "koti", name: "Koti", description: "Huonekaluja, tekstiilejä ja säilytystä jokaiseen huoneeseen." },
+  { slug: "tyopiste", name: "Työpiste", description: "Järjestystä työpöydälle kotona ja toimistolla." },
+  { slug: "sauna", name: "Sauna ja kylpy", description: "Löylyyn, pesulle ja saunan jälkeiseen hetkeen." },
 ]
 
-type ProductSeed = Omit<Product, "imageUrl" | "images" | "available" | "createdAt"> & { added: string }
+type ProductSeed = Omit<Product, "title" | "model" | "imageUrl" | "available" | "createdAt"> & { added: string }
 
 const seeds: ProductSeed[] = [
   // ─── Keittiö ───────────────────────────────────────────────
   {
     id: "usva-muki",
-    title: "Usva-muki",
+    name: "Usva",
+    kind: "muki",
+    aura: "#ffc09a",
     description:
       "Kivitavaramuki, jonka sininen lasite elää valon mukana. Pohja on jätetty lasittamatta, joten saven karheus tuntuu käteen. Korva on mitoitettu koko käden otteelle.",
     price: 18.9,
     category: "keittio",
     inventoryCount: 64,
-    tags: ["muki", "kuppi", "kahvi", "tee", "keramiikka", "sininen", "astia", "lahja"],
+    tags: ["sinistä", "muki", "kuppi", "kahvi", "tee", "keramiikka", "sininen", "astia", "lahja"],
     specs: { Materiaali: "Kivitavara", Tilavuus: "3,5 dl", Korkeus: "9,5 cm", Hoito: "Konepesu, mikro" },
     added: "2026-12-14",
   },
   {
     id: "kulhosarja-kolme",
-    title: "Kolme-kulhosarja",
+    name: "Kolme",
+    kind: "kulhosarja",
+    aura: "#f4b6c8",
     description:
       "Kolme sisäkkäin pinottavaa kulhoa: iso salaatille, keskikokoinen taikinalle ja pieni kastikkeelle. Vievät kaapista yhden kulhon verran tilaa.",
     price: 54,
     category: "keittio",
     inventoryCount: 21,
-    tags: ["kulho", "salaatti", "leivonta", "tarjoilu", "keramiikka", "astia", "tupaantuliaislahja"],
+    tags: ["sinistä", "kulho", "salaatti", "leivonta", "tarjoilu", "keramiikka", "astia", "tupaantuliaislahja"],
     specs: { Materiaali: "Kivitavara", Halkaisijat: "14, 19 ja 24 cm", Sisältö: "3 kulhoa", Hoito: "Konepesu" },
     added: "2026-10-02",
   },
   {
     id: "leikkuulauta-tammi",
-    title: "Tammileikkuulauta",
+    name: "Tammi",
+    kind: "leikkuulauta",
+    aura: "#8ecbee",
     description:
       "Yhdestä tammilankusta tehty leikkuulauta, jolla voi myös tarjoilla. Nahkalenkistä lauta ripustetaan kuivumaan.",
     price: 42,
@@ -50,7 +56,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "vesikarahvi-kaste",
-    title: "Kaste-vesikarahvi ja lasi",
+    name: "Kaste",
+    kind: "vesikarahvi ja lasi",
+    aura: "#7fd3c4",
     description:
       "Kapeakaulainen karahvi, joka kaatuu siististi lasiin eikä pöydälle. Mukana tuleva juomalasi mahtuu yöpöydälle karahvin viereen.",
     price: 39.5,
@@ -62,7 +70,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "maustemyllyt-pari",
-    title: "Maustemyllyt, pari",
+    name: "Pari",
+    kind: "maustemyllyt",
+    aura: "#f5a988",
     description:
       "Tumma mylly pippurille, vaalea suolalle. Keraaminen terä säädetään kannen nupista karkeasta hienoon, eikä se ruostu suolasta.",
     price: 58,
@@ -74,81 +84,95 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "teekannu-aamu",
-    title: "Aamu-teekannu",
+    name: "Aamu",
+    kind: "teekannu",
+    aura: "#f8cc4e",
     description:
       "Pyöreä kannu, joka pitää teen lämpimänä toiseen kupilliseen asti. Messinkisangan puukahva pysyy viileänä, ja kannun sisällä on irrotettava siivilä.",
     price: 74,
     category: "keittio",
     inventoryCount: 12,
-    tags: ["teekannu", "kannu", "tee", "keramiikka", "valkoinen", "astia", "lahja"],
+    tags: ["aamiainen", "teekannu", "kannu", "tee", "keramiikka", "valkoinen", "astia", "lahja"],
     specs: { Materiaali: "Kivitavara, messinki, puu", Tilavuus: "1,1 l", Korkeus: "23 cm sangan kanssa", Hoito: "Käsinpesu" },
     added: "2026-12-08",
   },
   // ─── Valaistus ─────────────────────────────────────────────
   {
     id: "poytavalaisin-tatti",
-    title: "Tatti-pöytävalaisin",
+    name: "Tatti",
+    kind: "pöytävalaisin",
+    aura: "#f7b2c6",
     description:
       "Matala, leveälierinen valaisin, joka heittää valon pöydälle eikä silmiin. Maalattu teräs, kolmiportainen himmennin johdossa.",
     price: 139,
     category: "valaistus",
     inventoryCount: 9,
-    tags: ["valaisin", "lamppu", "pöytälamppu", "punainen", "olohuone", "yöpöytä"],
+    tags: ["ilta", "iltavalo", "tunnelma", "punaista", "valaisin", "lamppu", "pöytälamppu", "punainen", "olohuone", "yöpöytä"],
     specs: { Materiaali: "Pulverimaalattu teräs", Mitat: "Ø 34 cm, korkeus 32 cm", Polttimo: "E27, enintään 9 W LED", Johto: "1,8 m" },
     added: "2026-12-16",
   },
   {
     id: "riippuvalaisin-kuu",
-    title: "Kuu-riippuvalaisin",
+    name: "Kuu",
+    kind: "riippuvalaisin",
+    aura: "#8d9bf0",
     description:
       "Riisipaperinen varjostin, joka levittää valon tasaisesti koko huoneeseen. Toimitetaan litteänä ja taittuu muotoonsa minuutissa.",
     price: 69,
     category: "valaistus",
     inventoryCount: 40,
-    tags: ["valaisin", "lamppu", "kattolamppu", "kattovalaisin", "paperi", "makuuhuone"],
+    tags: ["ilta", "iltavalo", "tunnelma", "valaisin", "lamppu", "kattolamppu", "kattovalaisin", "paperi", "makuuhuone"],
     specs: { Materiaali: "Riisipaperi, teräslanka", Mitat: "Ø 50 cm", Polttimo: "E27, enintään 12 W LED", Johto: "2 m, kattokuppi mukana" },
     added: "2026-09-24",
   },
   {
     id: "tyovalaisin-nivel",
-    title: "Nivel-työvalaisin",
+    name: "Nivel",
+    kind: "työvalaisin",
+    aura: "#f59a68",
     description:
       "Kahdesta kohdasta taittuva varsi pysyy siinä asennossa, johon sen jätät. Kapea keila valaisee kirjan mutta jättää muun huoneen hämäräksi.",
     price: 119,
     category: "valaistus",
     inventoryCount: 15,
-    tags: ["valaisin", "lamppu", "työlamppu", "lukuvalo", "työpöytä", "etätyö"],
+    tags: ["ilta", "iltavalo", "valaisin", "lamppu", "työlamppu", "lukuvalo", "työpöytä", "etätyö"],
     specs: { Materiaali: "Maalattu teräs, messinki", Mitat: "Korkeus 48 cm, varsi 2 × 30 cm", Polttimo: "E14, enintään 7 W LED", Johto: "2 m" },
     added: "2026-11-18",
   },
   {
     id: "kynttilanjalat-messinki",
-    title: "Messinkiset kynttilänjalat",
+    name: "Liekki",
+    kind: "kynttilänjalat",
+    aura: "#c79bd8",
     description:
       "Kolme eri korkuista jalkaa tavallisille kruunukynttilöille. Lakkaamaton messinki tummuu käytössä ja kirkastuu kiillottamalla.",
     price: 48,
     category: "valaistus",
     inventoryCount: 4,
-    tags: ["kynttilä", "kynttilänjalka", "messinki", "kattaus", "juhla", "lahja"],
+    tags: ["ilta", "iltavalo", "tunnelma", "kynttilä", "kynttilänjalka", "messinki", "kattaus", "juhla", "lahja"],
     specs: { Materiaali: "Massiivimessinki", Korkeudet: "10, 14 ja 19 cm", Sisältö: "3 jalkaa, ei kynttilöitä", Hoito: "Messinginkiillote" },
     added: "2026-12-01",
   },
   // ─── Koti ──────────────────────────────────────────────────
   {
     id: "maljakko-ruoko",
-    title: "Ruoko-maljakko",
+    name: "Ruoko",
+    kind: "maljakko",
+    aura: "#c9b6f5",
     description:
       "Uurrettu maljakko, jonka kapea suu pitää kolmekin oksaa pystyssä. Syvänvihreä lasite kerääntyy uriin ja saa pinnan näyttämään veistetyltä.",
     price: 46,
     category: "koti",
     inventoryCount: 17,
-    tags: ["maljakko", "kukka", "keramiikka", "vihreä", "koriste", "lahja"],
+    tags: ["vihreää", "maljakko", "kukka", "keramiikka", "vihreä", "koriste", "lahja"],
     specs: { Materiaali: "Kivitavara", Mitat: "Ø 17 cm, korkeus 21 cm", Vesitiivis: "Kyllä", Hoito: "Käsinpesu" },
     added: "2026-12-11",
   },
   {
     id: "seinakello-hetki",
-    title: "Hetki-seinäkello",
+    name: "Hetki",
+    kind: "seinäkello",
+    aura: "#a3d977",
     description:
       "Äänetön seinäkello, jonka näkee lukea huoneen toiselta puolelta. Tammikehys, liukuva sekuntiviisari, ei tikitystä.",
     price: 65,
@@ -160,19 +184,23 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "koristetyyny-raita",
-    title: "Raita-koristetyyny",
+    name: "Raita",
+    kind: "koristetyyny",
+    aura: "#ff9c7d",
     description:
       "Tiivis puuvillakangas ja kudotut raidat, jotka eivät haalistu pesussa. Päällinen lähtee irti vetoketjusta, sisätyyny kuuluu hintaan.",
     price: 36,
     category: "koti",
     inventoryCount: 52,
-    tags: ["tyyny", "sohva", "tekstiili", "raita", "sininen", "puuvilla"],
+    tags: ["sinistä", "tyyny", "sohva", "tekstiili", "raita", "sininen", "puuvilla"],
     specs: { Materiaali: "Puuvilla, täyte kierrätyspolyesteriä", Mitat: "50 × 50 cm", Hoito: "Konepesu 40 °C" },
     added: "2026-08-28",
   },
   {
     id: "ruukku-savi",
-    title: "Saviruukku ja aluslautanen",
+    name: "Savi",
+    kind: "ruukku ja aluslautanen",
+    aura: "#a5dcf7",
     description:
       "Hengittävä saviruukku viherkasveille. Pohjassa on reikä ja alla lautanen, joten ylimääräinen vesi ei jää juurille. Kasvi ei kuulu hintaan.",
     price: 28,
@@ -184,7 +212,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "sailytyskori-punos",
-    title: "Punos-säilytyskori",
+    name: "Punos",
+    kind: "säilytyskori",
+    aura: "#ecd262",
     description:
       "Köydestä ommeltu kori pyykille, leluille tai lankakerille. Nahkakahvat kestävät täyden korin kantamisen, ja kori litistyy tyhjänä kaappiin.",
     price: 44,
@@ -196,7 +226,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "jakkara-kolmijalka",
-    title: "Kolmijalka-jakkara",
+    name: "Kolmi",
+    kind: "jakkara",
+    aura: "#74c7b2",
     description:
       "Kolme jalkaa seisoo tukevasti epätasaisellakin lattialla. Istuin on loivasti koverrettu, ja jakkara käy yhtä hyvin yöpöydäksi.",
     price: 98,
@@ -209,7 +241,9 @@ const seeds: ProductSeed[] = [
   // ─── Työpiste ──────────────────────────────────────────────
   {
     id: "nayttokoroke-taso",
-    title: "Taso-näyttökoroke",
+    name: "Taso",
+    kind: "näyttökoroke",
+    aura: "#b3c8fb",
     description:
       "Nostaa näytön silmien korkeudelle ja vapauttaa tilan näppäimistölle. Kantaa kaksi näyttöä. Kuvan näppäimistö, muki ja kasvi eivät kuulu hintaan.",
     price: 72,
@@ -221,19 +255,23 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "poytalokerikko",
-    title: "Pöytälokerikko",
+    name: "Lokero",
+    kind: "pöytäjärjestin",
+    aura: "#ffb7a3",
     description:
       "Neljä lokeroa kynille, lapuille ja puhelimelle. Etureuna on matalampi, joten tavarat näkee ja ne saa kiinni istualtaan. Myydään ilman sisältöä.",
     price: 34,
     category: "tyopiste",
     inventoryCount: 45,
-    tags: ["lokerikko", "järjestys", "kynä", "säilytys", "työpöytä", "etätyö", "vihreä"],
+    tags: ["vihreää", "lokerikko", "järjestys", "kynä", "säilytys", "työpöytä", "etätyö", "vihreä"],
     specs: { Materiaali: "Kierrätetty ABS-muovi", Mitat: "28 × 15 × 9 cm", Hoito: "Pyyhi kostealla liinalla" },
     added: "2026-09-17",
   },
   {
     id: "muistikirjat-kolme",
-    title: "Muistikirjat, 3 kpl",
+    name: "Sivu",
+    kind: "muistikirjat",
+    aura: "#cbe59b",
     description:
       "Kolme kangaskantista muistikirjaa: ruudutettu, viivoitettu ja tyhjä. Sivut aukeavat litteiksi, eikä mustekynä näy läpi.",
     price: 27,
@@ -245,20 +283,24 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "kirjatuet-kulma",
-    title: "Kulma-kirjatuet",
+    name: "Kulma",
+    kind: "kirjatuet",
+    aura: "#92bbff",
     description:
       "Pari teräksisiä kirjatukia, jotka liukuvat kirjojen alle ja pysyvät paikallaan niiden painolla. Kirjat eivät kuulu hintaan.",
     price: 24,
     category: "tyopiste",
     inventoryCount: 57,
-    tags: ["kirja", "kirjatuki", "hylly", "järjestys", "keltainen", "teräs"],
+    tags: ["keltaista", "kirja", "kirjatuki", "hylly", "järjestys", "keltainen", "teräs"],
     specs: { Materiaali: "Pulverimaalattu teräs", Mitat: "15 × 12 × 17 cm", Sisältö: "2 tukea" },
     added: "2026-10-07",
   },
   // ─── Sauna ja kylpy ────────────────────────────────────────
   {
     id: "saunakiulu-ja-kauha",
-    title: "Saunakiulu ja kauha",
+    name: "Löyly",
+    kind: "kiulu ja kauha",
+    aura: "#a9dccf",
     description:
       "Lepästä kimpitekniikalla tehty kiulu ja pitkävartinen löylykauha. Kuparivanteet kiristävät kimmet, kun puu turpoaa vedestä.",
     price: 89,
@@ -270,7 +312,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "pyyhesetti-laine",
-    title: "Laine-pyyhesetti",
+    name: "Laine",
+    kind: "pyyhesetti",
+    aura: "#f9c7a0",
     description:
       "Neljä paksua kylpypyyhettä kolmessa sävyssä. Pitkälankainen puuvilla imee heti ensimmäisestä käytöstä ja pysyy pehmeänä.",
     price: 79,
@@ -282,7 +326,9 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "palasaippuat-koivu",
-    title: "Koivu-palasaippuat ja teline",
+    name: "Koivu",
+    kind: "palasaippuat ja teline",
+    aura: "#e6b8e0",
     description:
       "Kaksi palasaippuaa: koivunlehti ja kaura. Rimoitettu teline päästää veden läpi, joten saippua kuivuu käyttöjen välissä ja kestää pidempään.",
     price: 22,
@@ -294,13 +340,15 @@ const seeds: ProductSeed[] = [
   },
   {
     id: "tuoksukynttila-metsa",
-    title: "Metsä-tuoksukynttilä",
+    name: "Metsä",
+    kind: "tuoksukynttilä",
+    aura: "#f7b06a",
     description:
       "Kuusenhavua, sammalta ja vähän savua. Soijavaha palaa tasaisesti noin 45 tuntia, ja puukansi sammuttaa liekin ilman käryä.",
     price: 29,
     category: "sauna",
     inventoryCount: 41,
-    tags: ["kynttilä", "tuoksu", "kuusi", "metsä", "rentoutus", "lahja"],
+    tags: ["ilta", "tunnelma", "tuoksukynttilä", "kynttilä", "tuoksu", "kuusi", "metsä", "rentoutus", "lahja"],
     specs: { Materiaali: "Soijavaha, puuvillalanka, keramiikka", Paloaika: "Noin 45 h", Mitat: "Ø 9 cm, korkeus 9 cm" },
     added: "2026-12-04",
   },
@@ -308,8 +356,9 @@ const seeds: ProductSeed[] = [
 
 export const products: Product[] = seeds.map(({ added, ...seed }) => ({
   ...seed,
-  imageUrl: `/products/${seed.id}-1.webp`,
-  images: [`/products/${seed.id}-1.webp`, `/products/${seed.id}-2.webp`],
+  title: `${seed.name}-${seed.kind}`,
+  model: `/models/${seed.id}.glb`,
+  imageUrl: `/products/${seed.id}.webp`,
   available: seed.inventoryCount > 0,
   createdAt: `${added}T09:00:00.000Z`,
 }))

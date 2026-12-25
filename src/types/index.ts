@@ -4,19 +4,23 @@ export interface Category {
   slug: string
   name: string
   description: string
-  /** Tuote, jonka kuvaa käytetään kategorian kansikuvana */
-  coverId: string
 }
 
 export interface Product {
   id: string
+  /** Lyhyt nimi, joka täyttää ruudun esineen takana */
+  name: string
+  kind: string
   title: string
   description: string
   price: number
+  /** Väri, jonka tila saa, kun esine on esillä */
+  aura: string
+  /** 3D-malli */
+  model: string
   /** Kategorian slug */
   category: string
   imageUrl: string
-  images: string[]
   available: boolean
   inventoryCount: number
   tags: string[]

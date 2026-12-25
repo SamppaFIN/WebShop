@@ -14,9 +14,9 @@ export function getProductById(id: string): Product | undefined {
 }
 
 export function getProducts({ category, search, sort }: ProductFilters = {}): Product[] {
-  const inCategory = category ? products.filter((p) => p.category === category) : products
-  const query = search?.trim()
-  const result = query ? searchProducts(query, inCategory) : [...inCategory]
+  const { text: query, maxPrice = Infinity } = parseNeed(search ?? "")
+  const candidates = products.filter((p) => (!category || p.category === category) && p.price <= maxPrice)
+  const result = query ? searchProducts(query, candidates) : candidates
 
   // Haku järjestää osuvuuden mukaan, ellei järjestystä ole valittu erikseen
   switch (sort) {
@@ -46,6 +46,13 @@ function byNewest(a: Product, b: Product) {
 
 // ─── Haku ─────────────────────────────────────────────────────
 // Sietää suomen taivutusta vertaamalla sanojen alkuja: "valaisimia" löytää "valaisin".
+
+/** Poimii hintarajan vapaasta tekstistä: "lahja alle 50 €" → { text: "lahja", maxPrice: 50 } */
+export function parseNeed(query: string): { text: string; maxPrice?: number } {
+  const limit = query.match(/(?:^|\s)(?:alle|enintään|korkeintaan|max)\s+(\d+(?:[.,]\d+)?)\s*(?:€|eur\S*|e(?=\s|$))?/i)
+  if (!limit) return { text: query.trim() }
+  return { text: query.replace(limit[0], " ").trim(), maxPrice: Number(limit[1].replace(",", ".")) }
+}
 
 const STOPWORDS = new Set(["ja", "tai", "on", "se", "ei", "jokin", "jotain", "joku", "varten", "kanssa", "mika"])
 

@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AddToCartButton } from "@/components/product/AddToCartButton"
-import { ProductGrid } from "@/components/product/ProductGrid"
 import { ProductImage } from "@/components/product/ProductImage"
+import { StageScene } from "@/components/stage/StageScene"
 import { getCategory, getProductById, getProducts, getRelatedProducts } from "@/lib/api/products"
 import { FREE_SHIPPING_LIMIT, deliveryMethods } from "@/lib/pricing"
 import { formatPrice } from "@/lib/utils"
@@ -32,63 +32,55 @@ export default async function ProductPage({ params }: Props) {
   const category = getCategory(product.category)
 
   return (
-    <div className="page-x py-6 md:py-8">
-      <nav aria-label="Murupolku" className="mb-4 text-muted-foreground">
-        <Link href="/products" className="underline-offset-4 hover:underline">
-          Tuotteet
-        </Link>
-        <span aria-hidden> / </span>
-        <Link href={`/products?category=${product.category}`} className="underline-offset-4 hover:underline">
-          {category?.name}
-        </Link>
-      </nav>
+    <div className="pointer-events-none! pt-[52svh] side:page-x side:flex side:justify-end side:pt-36">
+      <StageScene mode="product" ids={[product.id]} />
+      <div className="pointer-events-auto rounded-t-[2rem] bg-card px-4 pt-7 text-card-foreground side:w-[40vw] side:max-w-xl side:rounded-none side:bg-transparent side:px-0 side:pt-0 side:text-foreground">
+        <p>
+          <Link href={`/products?category=${product.category}`} className="underline-offset-4 hover:underline">
+            {category?.name}
+          </Link>
+        </p>
+        <h1 className="mt-1 text-4xl md:text-5xl">{product.title}</h1>
+        <p className="mt-3 text-3xl tabular-nums">{formatPrice(product.price)}</p>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
-        <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-1">
-          {product.images.map((src, i) => (
-            <ProductImage
-              key={src}
-              product={product}
-              index={i}
-              alt={i === 0 ? product.title : `${product.title}, lähikuva`}
-              eager
-              className="w-[88%] shrink-0 snap-center md:w-full"
-            />
+        <div className="mt-6">
+          <AddToCartButton product={product} />
+          <p className="mt-3">
+            {!product.available && "Tuotetta ei voi tilata juuri nyt."}
+            {product.available && product.inventoryCount < LOW_STOCK && `Varastossa enää ${product.inventoryCount} kpl.`}
+            {product.available && product.inventoryCount >= LOW_STOCK && "Varastossa."}{" "}
+            Toimitus alkaen {formatPrice(deliveryMethods[0].price)}, yli {FREE_SHIPPING_LIMIT} euron tilauksiin ilmainen.
+          </p>
+        </div>
+
+        <p className="mt-7 max-w-[60ch] text-lg">{product.description}</p>
+
+        <dl className="mt-7 border-t">
+          {Object.entries(product.specs).map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[8rem_1fr] gap-4 border-b py-2.5">
+              <dt>{label}</dt>
+              <dd className="font-medium">{value}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
 
-        <div className="lg:sticky lg:top-24 lg:self-start">
-          <h1 className="text-4xl md:text-5xl">{product.title}</h1>
-          <p className="mt-3 text-2xl tabular-nums">{formatPrice(product.price)}</p>
-          <p className="mt-5 max-w-[60ch] text-lg">{product.description}</p>
-
-          <div className="mt-7">
-            <AddToCartButton product={product} />
-            <p className="mt-3 text-muted-foreground">
-              {!product.available && "Tuotetta ei voi tilata juuri nyt."}
-              {product.available && product.inventoryCount < LOW_STOCK && `Varastossa enää ${product.inventoryCount} kpl.`}
-              {product.available && product.inventoryCount >= LOW_STOCK && "Varastossa."}{" "}
-              Toimitus alkaen {formatPrice(deliveryMethods[0].price)}, yli {FREE_SHIPPING_LIMIT} euron tilauksiin ilmainen.
-            </p>
-          </div>
-
-          <dl className="mt-8 border-t">
-            {Object.entries(product.specs).map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[9rem_1fr] gap-4 border-b py-2.5">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd>{value}</dd>
-              </div>
+        <section className="mt-12" aria-labelledby="samankaltaiset">
+          <h2 id="samankaltaiset" className="text-2xl">
+            Sopii yhteen näiden kanssa
+          </h2>
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6">
+            {getRelatedProducts(product).map((related) => (
+              <li key={related.id}>
+                <Link href={`/products/${related.id}`} className="group block">
+                  <ProductImage product={related} alt="" className="transition-transform duration-300 group-hover:scale-105" />
+                  <span className="mt-2 block font-medium underline-offset-4 group-hover:underline">{related.title}</span>
+                  <span className="tabular-nums">{formatPrice(related.price)}</span>
+                </Link>
+              </li>
             ))}
-          </dl>
-        </div>
+          </ul>
+        </section>
       </div>
-
-      <section className="mt-16 md:mt-24" aria-labelledby="samankaltaiset">
-        <h2 id="samankaltaiset" className="mb-6 text-3xl">
-          Sopii yhteen näiden kanssa
-        </h2>
-        <ProductGrid products={getRelatedProducts(product)} />
-      </section>
     </div>
   )
 }

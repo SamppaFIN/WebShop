@@ -15,3 +15,8 @@ export function formatPrice(amount: number): string {
 export function asset(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
+
+/** Vertaa usePathname-arvoa polkuun lopun kauttaviivasta välittämättä */
+export function isPath(pathname: string, path: string): boolean {
+  return (pathname.replace(/\/$/, "") || "/") === path
+}

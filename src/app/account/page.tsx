@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { ContactFields } from "@/components/checkout/ContactFields"
+import { StageScene } from "@/components/stage/StageScene"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { validateContact, type ContactErrors } from "@/lib/checkout"
 import { useHydrated } from "@/lib/useHydrated"
@@ -19,7 +20,8 @@ export default function AccountPage() {
 
   if (!user) {
     return (
-      <div className="page-x min-h-[70vh] py-8 md:py-12">
+      <div className="page-x page-top min-h-[70vh]">
+        <StageScene mode="off" />
         <h1 className="text-4xl md:text-5xl">Oma tili</h1>
         <p className="mt-4 text-lg">Kirjaudu, niin kassa täyttää yhteystietosi valmiiksi.</p>
         <Link href="/login" className={cn(buttonVariants({ size: "lg", className: "mt-6" }))}>
@@ -40,8 +42,9 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="page-x min-h-[70vh] py-8 md:py-12">
-      <div className="max-w-2xl">
+    <div className="page-x page-top min-h-[70vh]">
+      <StageScene mode="off" />
+      <div className="max-w-3xl rounded-[2rem] bg-card p-5 text-card-foreground md:p-10">
         <h1 className="text-4xl md:text-5xl">Oma tili</h1>
         <p className="mt-3 text-lg text-muted-foreground">Kassa täyttää nämä tiedot puolestasi.</p>
         <form onSubmit={handleSubmit} onChange={() => setSaved(false)} noValidate className="mt-8">

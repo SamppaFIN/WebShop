@@ -20,7 +20,9 @@ GitHub Pagesissa ei ole palvelinta, joten kaikki toimii selaimessa:
 
 | Asia | Toteutus |
 | --- | --- |
-| Tuotteet ja kategoriat | `src/data/products.ts`, kuvat `public/products/` |
+| Tuotteet ja kategoriat | `src/data/products.ts`, 3D-mallit `public/models/`, kuvat `public/products/` |
+| 3D-tila | `src/components/stage/Stage.ts` (three.js). Kevenee hitaalla laitteella ja vaihtuu kuvaan, jos 3D ei toimi |
+| Kellonajan valo | `src/lib/light.ts` ohjaa sekä 3D-valoja että sivun värejä (`src/app/globals.css`) |
 | Haku ja suodatus | `src/lib/api/products.ts` |
 | Hinnat, toimituskulut, ALV | `src/lib/pricing.ts` |
 | Testimaksu | `src/lib/payment.ts`, ei kysy eikä lähetä korttitietoja |

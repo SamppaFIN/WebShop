@@ -41,7 +41,6 @@ export function AddToCartButton({ product }: { product: Product }) {
         onClick={() => {
           addItem(product.id, selected)
           setQuantity(1)
-          openCart()
         }}
       >
         Lisää koriin

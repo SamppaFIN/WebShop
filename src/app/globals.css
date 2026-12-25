@@ -3,12 +3,32 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Vaakasuuntainen tila: esine ja teksti vierekkäin. Sama raja kuin Stage.ts:ssä. */
+@custom-variant side (@media (min-aspect-ratio: 17/20));
 
 /* ═══════════════════════════════════════════════════════════
    WebShop Design Tokens
-   Väri tulee tuotekuvista: jokaisella kategorialla on oma taustasävy (tint-*),
-   muu käyttöliittymä pysyy neutraalina ja sininen on varattu toiminnoille.
+   Taivas syntyy kahdesta asiasta: esillä olevan esineen väristä (--aura) ja
+   kellonajasta (--warm = aamun ja illan lämpö, --night = yö). StageSky asettaa ne.
    ═══════════════════════════════════════════════════════════ */
+
+@property --aura {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b3c8fb;
+}
+
+@property --night {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --warm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -31,66 +51,81 @@
   --color-success: var(--success);
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-sun: var(--sun);
+  --color-name: var(--name);
 
-  --color-tint-hero: #9fb1bf;
-  --color-tint-keittio: #b8c6ce;
-  --color-tint-valaistus: #034f5a;
-  --color-tint-koti: #c0c3a1;
-  --color-tint-tyopiste: #d8b2a1;
-  --color-tint-sauna: #d1c6b5;
-
-  --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-heading: var(--font-display), var(--font-body), system-ui, sans-serif;
-  --radius: 0.375rem;
+  --font-sans: var(--font-flex), system-ui, sans-serif;
+  --font-heading: var(--font-flex), system-ui, sans-serif;
+  --radius: 0.875rem;
 }
 
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #12181b;
-  --primary: #1b45c4;
+  --warm: 0;
+  --night: 0;
+
+  --day-sky: color-mix(in oklab, var(--aura) 72%, #ffffff);
+  --dusk-sky: color-mix(in oklab, #ff9a62 calc(var(--warm) * 48%), var(--day-sky));
+  --night-sky: color-mix(in oklab, var(--aura) 9%, #0d1033);
+  --background: color-mix(in oklab, var(--night-sky) calc(var(--night) * 100%), var(--dusk-sky));
+  /* Taivaan laki viilenee auringonlaskussa, lattia on taivasta syvempi */
+  --zenith: color-mix(in oklab, #8f7be0 calc(var(--warm) * (1 - var(--night)) * 52%), var(--background));
+  --floor: oklch(from var(--background) calc(l - 0.06) calc(c + 0.025 * (1 - var(--night))) h);
+  --sun: color-mix(in oklab, #eef1ff calc(var(--night) * 100%), color-mix(in oklab, #ff7a3d calc(var(--warm) * 90%), #fff3c4));
+  --name: color-mix(in oklab, color-mix(in oklab, var(--aura) 30%, #2b3170) calc(var(--night) * 100%), color-mix(in oklab, var(--background) 38%, #ffffff));
+
+  --foreground: #17121f;
+  --primary: #17121f;
   --primary-foreground: #ffffff;
-  --secondary: #e6ebee;
-  --secondary-foreground: #12181b;
-  --accent: #eef1f3;
-  --accent-foreground: #12181b;
-  --muted: #f1f4f5;
-  --muted-foreground: #566167;
   --card: #ffffff;
-  --card-foreground: #12181b;
-  --border: #d6dde0;
-  --destructive: #b3261e;
+  --card-foreground: #17121f;
+  --secondary: color-mix(in oklab, var(--aura) 24%, #ffffff);
+  --secondary-foreground: #17121f;
+  --accent: color-mix(in oklab, var(--aura) 24%, #ffffff);
+  --accent-foreground: #17121f;
+  --muted: color-mix(in oklab, var(--aura) 18%, #ffffff);
+  --muted-foreground: #4a4354;
+  --border: color-mix(in oklab, #17121f 16%, transparent);
+  --input: color-mix(in oklab, #17121f 46%, transparent);
+  --destructive: #a3160f;
   --destructive-foreground: #ffffff;
-  --success: #1c6b43;
-  --ring: #1b45c4;
-  --input: #aab5ba;
+  --success: #0f5b36;
+  --ring: #17121f;
+
+  transition:
+    --aura 0.7s ease-out,
+    --night 0.3s ease-out,
+    --warm 0.3s ease-out;
 }
 
+/* Yö. Luokan asettaa kellonaika, ei erillinen teema. */
 .dark {
   color-scheme: dark;
-  --background: #101517;
-  --foreground: #eef2f3;
-  --primary: #8fa9ff;
-  --primary-foreground: #0b1130;
-  --secondary: #232c30;
-  --secondary-foreground: #eef2f3;
-  --accent: #1f282c;
-  --accent-foreground: #eef2f3;
-  --muted: #192023;
-  --muted-foreground: #9fadb3;
-  --card: #151b1e;
-  --card-foreground: #eef2f3;
-  --border: #2c373b;
-  --destructive: #ff8f85;
+  --foreground: #f6f3ff;
+  --primary: #f6f3ff;
+  --primary-foreground: #14122b;
+  --card: #2b2d68;
+  --card-foreground: #f6f3ff;
+  --secondary: #3d4088;
+  --secondary-foreground: #f6f3ff;
+  --accent: #3d4088;
+  --accent-foreground: #f6f3ff;
+  --muted: #353878;
+  --muted-foreground: #d3d2ef;
+  --border: color-mix(in oklab, #f6f3ff 20%, transparent);
+  --input: color-mix(in oklab, #f6f3ff 48%, transparent);
+  --destructive: #ffa79f;
   --destructive-foreground: #2a0705;
-  --success: #7ed3a5;
-  --ring: #8fa9ff;
-  --input: #55646b;
+  --success: #93e6b8;
+  --ring: #f6f3ff;
 }
 
 @layer base {
   * {
     @apply border-border;
+  }
+  html {
+    font-variation-settings: "ROND" 100;
   }
   body {
     @apply bg-background text-foreground font-sans;
@@ -98,7 +133,7 @@
   h1,
   h2,
   h3 {
-    @apply font-heading font-bold tracking-tight text-balance;
+    @apply font-heading font-semibold tracking-tight text-balance;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
@@ -106,10 +141,27 @@
 }
 
 @utility page-x {
-  @apply mx-auto w-full max-w-[90rem] px-4 md:px-8;
+  @apply w-full px-4 md:px-10;
+}
+
+@utility sky {
+  background-image: linear-gradient(to bottom, var(--zenith), var(--background) 48%, var(--background) 56%, var(--floor) 84%);
+}
+
+/* Tekstisivujen yläreuna: tilaa kiinteälle yläpalkille ja auringon radalle */
+@utility page-top {
+  @apply pt-40 md:pt-36;
+}
+
+/* Muuttuvan fontin leveys. 25 = kapein, 151 = levein */
+@utility wide {
+  font-stretch: 130%;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
   *,
   ::before,
   ::after {

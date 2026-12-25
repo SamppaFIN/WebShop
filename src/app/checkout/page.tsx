@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ContactFields } from "@/components/checkout/ContactFields"
 import { OptionCard } from "@/components/checkout/OptionCard"
-import { ProductImage } from "@/components/product/ProductImage"
+import { StageScene } from "@/components/stage/StageScene"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { validateContact, type ContactErrors } from "@/lib/checkout"
 import { PaymentDeclinedError, payWithTestCard, testCards } from "@/lib/payment"
@@ -15,6 +15,7 @@ import { cn, formatPrice } from "@/lib/utils"
 import { useAccountStore } from "@/store/accountStore"
 import { useCartStore } from "@/store/cartStore"
 import { createOrderId, useOrderStore } from "@/store/orderStore"
+import { useUIStore } from "@/store/uiStore"
 
 type Status = "idle" | "paying" | "paid"
 
@@ -26,6 +27,7 @@ export default function CheckoutPage() {
   const { items, clearCart } = useCartStore()
   const { user, saveUser } = useAccountStore()
   const addOrder = useOrderStore((s) => s.addOrder)
+  const openCart = useUIStore((s) => s.openCart)
 
   const formRef = useRef<HTMLFormElement>(null)
   const [deliveryId, setDeliveryId] = useState(deliveryMethods[0].id)
@@ -38,7 +40,7 @@ export default function CheckoutPage() {
 
   if (status === "paid") {
     return (
-      <p role="status" className="page-x min-h-[70vh] py-16 text-xl">
+      <p role="status" className="page-x page-top min-h-[70vh] text-xl">
         Maksu hyväksytty. Avataan tilausvahvistus…
       </p>
     )
@@ -47,7 +49,8 @@ export default function CheckoutPage() {
   const lines = getCartLines(items)
   if (lines.length === 0) {
     return (
-      <div className="page-x min-h-[60vh] py-16">
+      <div className="page-x page-top min-h-[60vh]">
+        <StageScene mode="off" />
         <h1 className="text-4xl md:text-5xl">Kassa</h1>
         <p className="mt-4 text-lg">Ostoskorisi on tyhjä. Lisää koriin jotain, niin pääset maksamaan.</p>
         <Link href="/products" className={cn(buttonVariants({ size: "lg", className: "mt-6" }))}>
@@ -110,10 +113,11 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="page-x py-8 md:py-12">
-      <h1 className="text-4xl md:text-5xl">Kassa</h1>
-      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
-        <div className="space-y-12">
+    <div className="pt-[44svh] side:page-x side:pt-36">
+      <StageScene mode="cart" ids={lines.map((l) => l.product.id)} />
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="side:grid side:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] side:gap-[5vw]">
+        <div className="space-y-12 rounded-t-[2rem] bg-card px-4 py-8 text-card-foreground side:rounded-[2rem] side:p-10">
+          <h1 className="text-4xl md:text-5xl">Kassa</h1>
           <section aria-labelledby="yhteystiedot">
             <h2 id="yhteystiedot" className="mb-5 text-2xl">
               Yhteystiedot ja osoite
@@ -126,7 +130,7 @@ export default function CheckoutPage() {
           </section>
 
           <fieldset>
-            <legend className="mb-5 font-heading text-2xl font-bold tracking-tight">Toimitustapa</legend>
+            <legend className="mb-5 text-2xl font-semibold tracking-tight">Toimitustapa</legend>
             <div className="space-y-3">
               {deliveryMethods.map((method) => (
                 <OptionCard
@@ -144,7 +148,7 @@ export default function CheckoutPage() {
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2 font-heading text-2xl font-bold tracking-tight">Maksu</legend>
+            <legend className="mb-2 text-2xl font-semibold tracking-tight">Maksu</legend>
             <p className="mb-5 max-w-[60ch] text-muted-foreground">
               Demokauppa ei kysy oikean kortin tietoja. Valitse testikortti sen mukaan, minkä lopputuloksen haluat nähdä.
             </p>
@@ -164,18 +168,21 @@ export default function CheckoutPage() {
           </fieldset>
         </div>
 
-        <section aria-labelledby="yhteenveto" className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-lg bg-muted p-5 md:p-7">
-            <h2 id="yhteenveto" className="text-2xl">
-              Tilauksesi
-            </h2>
-            <ul className="mt-4">
+        <section aria-labelledby="yhteenveto" className="side:sticky side:top-0 side:-mt-36 side:flex side:h-svh side:flex-col side:justify-end side:self-start side:pb-8">
+          <div className="bg-card px-4 pb-10 text-card-foreground side:rounded-[2rem] side:p-7">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="yhteenveto" className="text-2xl">
+                Tilauksesi
+              </h2>
+              <button type="button" onClick={openCart} className="cursor-pointer py-1 underline underline-offset-4 hover:no-underline">
+                Muokkaa koria
+              </button>
+            </div>
+            <ul className="mt-2 side:max-h-[17svh] side:overflow-y-auto">
               {lines.map(({ product, quantity, lineTotal }) => (
-                <li key={product.id} className="flex items-center gap-4 border-b py-3">
-                  <ProductImage product={product} alt="" className="w-16 shrink-0" />
+                <li key={product.id} className="flex gap-4 border-b py-2">
                   <p className="flex-1">
-                    <span className="block font-medium">{product.title}</span>
-                    <span className="text-muted-foreground">{quantity} kpl</span>
+                    <span className="font-medium">{product.title}</span> {quantity} kpl
                   </p>
                   <p className="tabular-nums">{formatPrice(lineTotal)}</p>
                 </li>
@@ -188,12 +195,12 @@ export default function CheckoutPage() {
               <dd className="text-right">{priceLabel(shipping)}</dd>
               <dt className="mt-2 text-xl font-semibold">Yhteensä</dt>
               <dd className="mt-2 text-right text-xl font-semibold">{formatPrice(total)}</dd>
-              <dt className="text-muted-foreground">Sisältää ALV 25,5 %</dt>
-              <dd className="text-right text-muted-foreground">{formatPrice(vat)}</dd>
+              <dt>Sisältää ALV 25,5 %</dt>
+              <dd className="text-right">{formatPrice(vat)}</dd>
             </dl>
 
             {paymentError && (
-              <p role="alert" className="mt-5 rounded-lg border border-destructive p-3 text-destructive">
+              <p role="alert" className="mt-5 rounded-xl bg-card p-4 font-medium text-destructive ring-2 ring-destructive">
                 {paymentError}
               </p>
             )}

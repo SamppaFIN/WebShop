@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { StageScene } from "@/components/stage/StageScene"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { contactSchema } from "@/lib/checkout"
@@ -26,8 +27,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="page-x min-h-[70vh] py-8 md:py-12">
-      <div className="max-w-md">
+    <div className="page-x page-top min-h-[70vh]">
+      <StageScene mode="off" />
+      <div className="max-w-xl rounded-[2rem] bg-card p-5 text-card-foreground md:p-10">
         <h1 className="text-4xl md:text-5xl">Kirjaudu demotilille</h1>
         <p className="mt-4 text-lg text-muted-foreground">
           Kassa täyttää yhteystietosi valmiiksi, kun olet kirjautunut. Tiedot jäävät vain tähän selaimeen, joten salasanaa ei tarvita. Voit

@@ -11,9 +11,9 @@ interface Props {
 
 export function QuantityStepper({ label, value, max, onChange, className }: Props) {
   const button =
-    "flex h-full w-10 cursor-pointer items-center justify-center rounded-lg hover:bg-muted disabled:cursor-not-allowed disabled:opacity-35"
+    "flex h-full w-10 cursor-pointer items-center justify-center rounded-full hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-35"
   return (
-    <div role="group" aria-label={`Määrä: ${label}`} className={cn("inline-flex h-10 items-center rounded-lg border border-input", className)}>
+    <div role="group" aria-label={`Määrä: ${label}`} className={cn("inline-flex h-10 items-center rounded-full border border-input", className)}>
       <button type="button" aria-label="Vähennä" className={button} disabled={value <= 1} onClick={() => onChange(value - 1)}>
         <Minus className="size-4" aria-hidden />
       </button>

@@ -1,55 +1,37 @@
-import Link from "next/link"
-import { getCategories } from "@/lib/api/products"
+"use client"
 
-const groups = [
-  {
-    title: "Tuotteet",
-    links: [
-      { href: "/products", label: "Kaikki tuotteet" },
-      ...getCategories().map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })),
-    ],
-  },
-  {
-    title: "Asiointi",
-    links: [
-      { href: "/orders", label: "Omat tilaukset" },
-      { href: "/account", label: "Oma tili" },
-      { href: "/contact", label: "Yhteystiedot" },
-    ],
-  },
-  {
-    title: "Ehdot",
-    links: [
-      { href: "/terms", label: "Toimitus ja palautus" },
-      { href: "/privacy", label: "Tietosuoja" },
-    ],
-  },
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { isPath } from "@/lib/utils"
+
+const links = [
+  { href: "/products", label: "Luettelo" },
+  { href: "/orders", label: "Omat tilaukset" },
+  { href: "/account", label: "Oma tili" },
+  { href: "/contact", label: "Yhteystiedot" },
+  { href: "/terms", label: "Toimitus ja palautus" },
+  { href: "/privacy", label: "Tietosuoja" },
 ]
 
 export function Footer() {
+  // Etusivu on yksi ruudun kokoinen tila, jota ei vieritetä
+  if (isPath(usePathname(), "/")) return null
+
   return (
-    <footer className="mt-auto border-t bg-muted">
-      <div className="page-x grid grid-cols-2 gap-10 py-12 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-        <div className="col-span-2 max-w-sm sm:col-span-3 lg:col-span-1">
-          <p className="font-heading text-2xl font-bold tracking-tight">WebShop</p>
-          <p className="mt-2 text-muted-foreground">
-            Demokauppa. Tuotteet ja maksut ovat kuvitteellisia, eikä tilauksia toimiteta.
-          </p>
-        </div>
-        {groups.map((group) => (
-          <nav key={group.title} aria-label={group.title}>
-            <h2 className="font-sans text-base font-semibold tracking-normal">{group.title}</h2>
-            <ul className="mt-2">
-              {group.links.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="inline-block py-1 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+    <footer className="pointer-events-none relative z-20 mt-24">
+      <div className="page-x pointer-events-auto bg-card pt-10 pb-32 text-card-foreground">
+        <nav aria-label="Alatunniste">
+          <ul className="flex flex-wrap gap-x-8 gap-y-1">
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="inline-block py-1.5 underline-offset-4 hover:underline">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="mt-6 text-muted-foreground">Demokauppa. Tuotteet ja maksut ovat kuvitteellisia, eikä tilauksia toimiteta.</p>
       </div>
     </footer>
   )
