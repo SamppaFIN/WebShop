@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import { ShoppingBag } from "lucide-react"
+import { DockAnswer } from "@/components/dock/DockAnswer"
 import { DockSearch } from "@/components/dock/DockSearch"
 import { getCartLines, getSubtotal } from "@/lib/pricing"
 import { formatPrice, isPath } from "@/lib/utils"
@@ -40,6 +41,7 @@ export function Dock() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-3 md:pb-6">
       <div className="pointer-events-auto relative flex w-full max-w-xl items-center gap-1 rounded-full bg-foreground p-1.5 text-background [--ring:var(--background)]">
+        <DockAnswer />
         <Suspense fallback={<div className="h-12 flex-1" />}>
           <DockSearch />
         </Suspense>

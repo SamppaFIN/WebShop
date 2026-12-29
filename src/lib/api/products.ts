@@ -47,9 +47,11 @@ function byNewest(a: Product, b: Product) {
 // ─── Haku ─────────────────────────────────────────────────────
 // Sietää suomen taivutusta vertaamalla sanojen alkuja: "valaisimia" löytää "valaisin".
 
-/** Poimii hintarajan vapaasta tekstistä: "lahja alle 50 €" → { text: "lahja", maxPrice: 50 } */
+/** Poimii hintarajan vapaasta tekstistä: "lahja alle 50 €" ja "lahja 50 eurolla" → { text: "lahja", maxPrice: 50 } */
 export function parseNeed(query: string): { text: string; maxPrice?: number } {
-  const limit = query.match(/(?:^|\s)(?:alle|enintään|korkeintaan|max)\s+(\d+(?:[.,]\d+)?)\s*(?:€|eur\S*|e(?=\s|$))?/i)
+  const limit =
+    query.match(/(?:^|\s)(?:alle|enintään|korkeintaan|max)\s+(\d+(?:[.,]\d+)?)\s*(?:€|eur\S*|e(?=\s|$))?/i) ??
+    query.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?:€:lla|eurolla)/i)
   if (!limit) return { text: query.trim() }
   return { text: query.replace(limit[0], " ").trim(), maxPrice: Number(limit[1].replace(",", ".")) }
 }

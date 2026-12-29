@@ -13,6 +13,10 @@ export default function PrivacyPage() {
           body: "Ostoskori, testitilaukset, vaalea tai tumma tila ja halutessasi yhteystietosi. Ne ovat vain oman selaimesi muistissa, eikä kauppa lähetä niitä mihinkään.",
         },
         {
+          title: "Kysymykset ja tarkempi haku",
+          body: "Kysymyksiisi vastataan selaimessasi, eikä niitä lähetetä mihinkään. Jos lataat tarkemman haun, malli haetaan Hugging Face -palvelusta, joka näkee silloin IP-osoitteesi. Malli jää selaimesi muistiin.",
+        },
+        {
           title: "Tietojen poistaminen",
           body: "Kirjaudu ulos poistaaksesi yhteystietosi. Kaikki muutkin tiedot poistuvat, kun tyhjennät tämän sivuston tiedot selaimen asetuksista.",
         },
